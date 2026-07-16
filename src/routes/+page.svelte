@@ -6,13 +6,15 @@
   import { libraries } from "$lib/state/libraries.svelte";
 
   onMount(() => {
-    // Konfiguráció betöltése (nem blokkoló), majd az első könyvtár kijelölése.
     void (async () => {
+      // A tárolási mód/adatkönyvtár feloldása, majd config betöltés + fájlfigyelés.
+      await storage.init();
       await config.init();
       libraries.ensureSelection();
+      if (storage.info?.dataDir) void config.startWatching(storage.info.dataDir);
     })();
-    // A tárolási mód/adatkönyvtár feloldása a natív oldalon.
-    void storage.init();
+
+    return () => config.stopWatching();
   });
 </script>
 

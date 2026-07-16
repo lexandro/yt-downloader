@@ -4,9 +4,16 @@
 // ide vezess be, típusos wrapper-függvényként.
 import { invoke } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { ask, open, save } from "@tauri-apps/plugin-dialog";
-import { readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
+import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
+import { readTextFile, writeTextFile, watch } from "@tauri-apps/plugin-fs";
 import type { StorageInfo } from "./core/domain/storage";
+
+/** Egy exportált backup ZIP tartalmi manifestje (validáláshoz, kicsomagolás előtt). */
+export type BackupManifest = {
+  hasConfig: boolean;
+  configText: string | null;
+  entries: string[];
+};
 
 // — Ablakvezérlők (frameless ablak, saját címsor) —
 
@@ -61,6 +68,32 @@ export function writeSourceList(id: string, text: string): Promise<void> {
   return invoke<void>("write_source_list", { id, text });
 }
 
+/** Debounce-olt fájlfigyelés egy útvonalra (rekurzív). A visszatérő fv. leállítja. */
+export function watchPath(
+  path: string,
+  onChange: () => void,
+  delayMs = 400,
+): Promise<() => void> {
+  return watch(path, () => onChange(), { delayMs, recursive: true });
+}
+
+// — Export / import —
+
+/** A beállítások exportálása ZIP-be (config.toml + sources + archives). */
+export function exportBackup(dest: string): Promise<void> {
+  return invoke<void>("export_backup", { dest });
+}
+
+/** Egy backup ZIP manifestje (a config.toml validálásához, kicsomagolás nélkül). */
+export function readBackupManifest(src: string): Promise<BackupManifest> {
+  return invoke<BackupManifest>("read_backup_manifest", { src });
+}
+
+/** A backup importálása (előbb menti az aktuális állapotot, majd kicsomagol). */
+export function importBackup(src: string): Promise<void> {
+  return invoke<void>("import_backup", { src });
+}
+
 // — Fájl-dialógusok / szövegfájlok —
 
 export async function pickFile(
@@ -81,8 +114,13 @@ export async function pickFolder(defaultPath?: string): Promise<string | null> {
 }
 
 /** Natív megerősítő párbeszéd (pl. törlés előtt). Igaz = megerősítve. */
-export function confirmDialog(message: string, title: string): Promise<boolean> {
-  return ask(message, { title, kind: "warning" });
+export function confirmDialog(msg: string, title: string): Promise<boolean> {
+  return ask(msg, { title, kind: "warning" });
+}
+
+/** Natív üzenet-párbeszéd (pl. importhiba jelzése). */
+export async function messageDialog(msg: string, title: string): Promise<void> {
+  await message(msg, { title, kind: "error" });
 }
 
 export function readFile(path: string): Promise<string> {

@@ -8,18 +8,37 @@ import type { LibraryConfig } from "../core/domain/library";
 import { parseConfig } from "../core/config/parse";
 import { serializeConfig } from "../core/config/serialize";
 import { emptyConfig } from "../core/config/defaults";
+import { classifyReload } from "../core/config/reload";
 import * as ops from "../core/library/library-ops";
-import { readConfig, writeConfig, writeSourceList } from "../ipc";
+import {
+  readConfig,
+  writeConfig,
+  writeSourceList,
+  watchPath,
+  exportBackup as ipcExportBackup,
+  readBackupManifest as ipcReadManifest,
+  importBackup as ipcImportBackup,
+} from "../ipc";
 
 function randomSuffix(): string {
   return Math.random().toString(36).slice(2, 6);
 }
+
+export type ImportResult = { ok: true } | { ok: false; error: string };
 
 class ConfigStore {
   config = $state<AppConfig>(emptyConfig());
   loaded = $state(false);
   /** Parse-hiba üzenete, ha a config.toml sérült (az utolsó érvényes állapot marad). */
   parseError = $state<string | null>(null);
+  /** Igaz egy ideig, ha külső módosítás miatt töltöttük újra a configot. */
+  externallyReloaded = $state(false);
+
+  // Amiről tudjuk, hogy legutóbb lemezre került (mentés vagy betöltés). A saját
+  // írásunk visszhangjának eldobásához (nincs reload-loop).
+  #knownText: string | null = null;
+  #unwatch: (() => void) | null = null;
+  #clearTimer: ReturnType<typeof setTimeout> | null = null;
 
   async init(): Promise<void> {
     try {
@@ -44,6 +63,7 @@ class ConfigStore {
     if (result.ok) {
       this.config = result.config;
       this.parseError = null;
+      this.#knownText = text;
       // migráció esetén a normalizált alakot vissza is írjuk
       if (result.migrated) void this.persist();
     } else {
@@ -53,11 +73,67 @@ class ConfigStore {
   }
 
   private async persist(): Promise<void> {
+    const text = serializeConfig(this.config);
+    this.#knownText = text; // előre beállítjuk, hogy a watcher a saját írást eldobja
     try {
-      await writeConfig(serializeConfig(this.config));
+      await writeConfig(text);
     } catch {
       // A mentési hiba a naplóba kerül majd (3. szakasz); a UI-t nem töri meg.
     }
+  }
+
+  /** Fájlfigyelés indítása az adatkönyvtárra: külső config-módosítás újratöltése. */
+  async startWatching(dataDir: string): Promise<void> {
+    try {
+      this.#unwatch = await watchPath(dataDir, () => void this.#onExternalChange());
+    } catch {
+      // Nem-Tauri környezet vagy a figyelés nem elérhető.
+    }
+  }
+
+  stopWatching(): void {
+    this.#unwatch?.();
+    this.#unwatch = null;
+  }
+
+  async #onExternalChange(): Promise<void> {
+    try {
+      const text = await readConfig();
+      if (text === null) return;
+      if (classifyReload(text, this.#knownText) === "apply-external") {
+        this.apply(text);
+        this.#flagExternal();
+      }
+    } catch {
+      // olvasási hiba (pl. félkész mentés) — a következő eseménynél újra próbáljuk
+    }
+  }
+
+  #flagExternal(): void {
+    this.externallyReloaded = true;
+    if (this.#clearTimer) clearTimeout(this.#clearTimer);
+    this.#clearTimer = setTimeout(() => (this.externallyReloaded = false), 5000);
+  }
+
+  /** Export a megadott ZIP-útvonalra. */
+  async exportTo(dest: string): Promise<void> {
+    await ipcExportBackup(dest);
+  }
+
+  /** Import: előbb validálja a csomag konfigurációját, csak utána cseréli le. */
+  async importFrom(src: string): Promise<ImportResult> {
+    const manifest = await ipcReadManifest(src);
+    if (!manifest.hasConfig || manifest.configText === null) {
+      return { ok: false, error: "A csomag nem tartalmaz konfigurációt." };
+    }
+    const parsed = parseConfig(manifest.configText);
+    if (!parsed.ok) {
+      return { ok: false, error: `A csomag konfigurációja érvénytelen: ${parsed.error}` };
+    }
+    await ipcImportBackup(src); // menti az aktuális állapotot, majd kicsomagol
+    const text = await readConfig();
+    if (text !== null) this.apply(text);
+    return { ok: true };
   }
 
   async createLibrary(input: ops.NewLibraryInput): Promise<LibraryConfig> {

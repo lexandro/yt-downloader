@@ -19,7 +19,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 ## MVP szakaszok (a jóváhagyás után)
 
 - [x] 1. Technikai alapok (layout-váz, core-struktúra, ipc-határ, tesztek, CI)
-- [ ] 2. Konfiguráció, portable mód, könyvtárak
+- [x] 2. Konfiguráció, portable mód, könyvtárak
 - [ ] 3. Environment checker és processzréteg
 - [ ] 4. URL-listás letöltési MVP
 - [ ] 5. Playlist és globális műveletek

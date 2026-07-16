@@ -12,6 +12,11 @@
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "dialog:default",
-    "fs:default"
+    "fs:default",
+    "fs:allow-watch",
+    {
+      "identifier": "fs:scope",
+      "allow": [{ "path": "**" }]
+    }
   ]
 }

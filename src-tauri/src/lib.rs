@@ -1,3 +1,4 @@
+mod backup;
 mod data_fs;
 mod storage;
 
@@ -54,7 +55,10 @@ pub fn run() {
             data_fs::read_config,
             data_fs::write_config,
             data_fs::read_source_list,
-            data_fs::write_source_list
+            data_fs::write_source_list,
+            backup::export_backup,
+            backup::read_backup_manifest,
+            backup::import_backup
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

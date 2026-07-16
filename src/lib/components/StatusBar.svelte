@@ -2,6 +2,7 @@
   import Icon from "./Icon.svelte";
   import { hu } from "$lib/core/text/hu";
   import { storage } from "$lib/state/storage.svelte";
+  import { config } from "$lib/state/config.svelte";
 
   // Az env-állapot, sebesség és szabad lemezterület valós adata a 3. szakaszban
   // kerül be. A tárolási mód már most valós (Rust get_storage_info) és kattintható.
@@ -19,6 +20,11 @@
   <span class="sbi"><Icon name="download" size={14} />{hu.statusBar.activeDownloads}: 0</span>
   <span class="sbi"><Icon name="list" size={14} />{hu.statusBar.queued}: 0</span>
   <span class="sbi"><Icon name="gauge" size={14} />{hu.statusBar.speed}: —</span>
+  {#if config.parseError}
+    <span class="sbi warn"><Icon name="triangle-alert" size={14} />Hibás konfiguráció — utolsó érvényes állapot</span>
+  {:else if config.externallyReloaded}
+    <span class="sbi"><Icon name="refresh-cw" size={14} />Konfiguráció frissítve (külső módosítás)</span>
+  {/if}
   <button
     class="sbi push clickable"
     title={storage.info?.dataDir ?? hu.storage.openDataDir}
@@ -63,6 +69,9 @@
   }
   .sbi.ok {
     color: var(--color-ok-text);
+  }
+  .sbi.warn {
+    color: var(--color-warn-text);
   }
   .clickable {
     cursor: pointer;
