@@ -75,6 +75,8 @@ fn fetch_metadata_blocking(
 
     let mut cmd = Command::new(&program);
     cmd.args(&args);
+    cmd.env("PYTHONUTF8", "1");
+    cmd.env("PYTHONIOENCODING", "utf-8");
     process::no_window(&mut cmd);
     let output = cmd
         .output()

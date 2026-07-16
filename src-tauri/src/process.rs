@@ -74,6 +74,11 @@ pub fn spawn(app: &AppHandle, program: &Path, args: &[String]) -> Result<u64, St
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // A yt-dlp (Python) alapból a Windows-kódlapon (cp1252) ír; az ékezetes/unicode
+    // cim/utvonal ilyenkor "[Errno 22] Invalid argument"-tal elszall. UTF-8 kimenet
+    // kenyszeritese ezt megoldja (nem-Python folyamatra artalmatlan).
+    cmd.env("PYTHONUTF8", "1");
+    cmd.env("PYTHONIOENCODING", "utf-8");
     no_window(&mut cmd);
 
     let mut child = cmd
