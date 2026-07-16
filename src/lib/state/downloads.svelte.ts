@@ -20,7 +20,6 @@ import { log } from "./log.svelte";
 import {
   readSourceList,
   fetchMetadata,
-  libraryArchivePath,
   runYtdlp,
   cancelProcess,
   onProcessOutput,
@@ -141,7 +140,7 @@ class DownloadsStore {
     let changed = false;
     const next = await Promise.all(
       items.map(async (it) => {
-        if (it.state === "completed" && it.outputPath) {
+        if ((it.state === "completed" || it.state === "skipped") && it.outputPath) {
           const exists = await pathExists(it.outputPath).catch(() => true);
           if (!exists) {
             changed = true;
@@ -239,12 +238,10 @@ class DownloadsStore {
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
     try {
       const settings = effectiveSettings(config.config, library);
-      const archivePath = await libraryArchivePath(libId);
       const args = buildArguments({
         settings,
         sourceType: library.sourceType,
         targetFolder: library.targetFolder,
-        archivePath,
         index: settings.numberingStart + idx,
         url: item.url,
         force: item.force,

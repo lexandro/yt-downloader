@@ -94,10 +94,21 @@ describe("applyProgressEvent — destination", () => {
   });
 });
 
-describe("enqueueAll — missing", () => {
-  it("a hiányzó fájlt force-szal állítja sorba", () => {
+describe("enqueueAll — fájl-létezés alapú", () => {
+  it("a hiányzó fájlt sorba állítja", () => {
     const [m] = enqueueAll([item(1, "missing")]);
     expect(m.state).toBe("queued");
-    expect(m.force).toBe(true);
+  });
+
+  it("az igazolt-meglévő fájlú kihagyottat békén hagyja, a fájl nélkülit sorba állítja", () => {
+    const withFile: MediaItem = { ...item(1, "skipped"), outputPath: "D:\\a.mp3" };
+    const noFile = item(2, "skipped");
+    const [a, b] = enqueueAll([withFile, noFile]);
+    expect(a.state).toBe("skipped");
+    expect(b.state).toBe("queued");
+  });
+
+  it("a készet (completed) nem állítja sorba", () => {
+    expect(enqueueAll([item(1, "completed")])[0].state).toBe("completed");
   });
 });

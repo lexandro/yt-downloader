@@ -8,7 +8,7 @@ export type ProgressEvent =
   | { kind: "progress"; percent: number; speed: string; eta: string }
   | { kind: "phase"; state: DownloadState; path?: string }
   | { kind: "destination"; path: string }
-  | { kind: "skipped" }
+  | { kind: "skipped"; path?: string }
   | { kind: "error"; message: string };
 
 // Postprocessor-címke → állapot.
@@ -39,7 +39,11 @@ export function parseProgressLine(line: string): ProgressEvent | null {
     };
   }
 
-  // Archívum-kihagyás
+  // Kihagyás, mert a fájl már megvan (fájl-létezés alapú) — a fájlnévvel együtt.
+  const already = trimmed.match(/^\[download\]\s+(.+?) has already been downloaded/);
+  if (already) return { kind: "skipped", path: already[1].trim() };
+
+  // Kihagyás archívum alapján (örökölt / playlist) — fájlnév nélkül.
   if (trimmed.includes("has already been recorded in the archive")) {
     return { kind: "skipped" };
   }

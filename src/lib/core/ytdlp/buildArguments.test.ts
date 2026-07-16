@@ -8,7 +8,6 @@ function input(patch: Partial<ProfileSettings>, extra: Partial<BuildArgsInput> =
     settings: { ...DEFAULT_PROFILE_SETTINGS, ...patch },
     sourceType: "url-list",
     targetFolder: "D:\\Zene\\Jazz",
-    archivePath: "D:\\data\\archives\\lib-jazz.txt",
     index: 3,
     url: "https://youtube.com/watch?v=abc",
     ...extra,
@@ -16,7 +15,7 @@ function input(patch: Partial<ProfileSettings>, extra: Partial<BuildArgsInput> =
 }
 
 describe("buildArguments", () => {
-  it("MP3 tétel: formátum, output, archívum, számozás, progress, URL", () => {
+  it("MP3 tétel: formátum, output, kihagyás, számozás, progress, URL", () => {
     const args = buildArguments(input({ filenameStyle: "index-title" }));
     expect(args).toContain("--audio-format");
     expect(args).toContain("mp3");
@@ -26,17 +25,23 @@ describe("buildArguments", () => {
     // számozás a tétel sorszámával
     const anIdx = args.indexOf("--autonumber-start");
     expect(args[anIdx + 1]).toBe("3");
-    // archívum
-    expect(args).toContain("--download-archive");
-    expect(args).toContain("D:\\data\\archives\\lib-jazz.txt");
+    // fájl-létezés alapú kihagyás (nincs archívum)
+    expect(args).toContain("--no-overwrites");
+    expect(args).not.toContain("--download-archive");
     // progress-sablon + URL a végén
     expect(args).toContain(PROGRESS_TEMPLATE);
     expect(args[args.length - 1]).toBe("https://youtube.com/watch?v=abc");
   });
 
-  it("skipExisting kikapcsolva → nincs --download-archive", () => {
+  it("skipExisting kikapcsolva → nincs --no-overwrites", () => {
     const args = buildArguments(input({ skipExisting: false }));
-    expect(args).not.toContain("--download-archive");
+    expect(args).not.toContain("--no-overwrites");
+  });
+
+  it("force → --force-overwrites, nincs --no-overwrites", () => {
+    const args = buildArguments(input({}, { force: true }));
+    expect(args).toContain("--force-overwrites");
+    expect(args).not.toContain("--no-overwrites");
   });
 
   it("playlist-album beágyazása", () => {

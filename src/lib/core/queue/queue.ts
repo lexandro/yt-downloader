@@ -44,8 +44,13 @@ export function applyProgressEvent(item: MediaItem, e: ProgressEvent): MediaItem
       const base = e.path.split(/[\\/]/).pop() ?? e.path;
       return { ...item, outputPath: e.path, filename: base };
     }
-    case "skipped":
+    case "skipped": {
+      if (e.path) {
+        const base = e.path.split(/[\\/]/).pop() ?? e.path;
+        return { ...item, state: "skipped", outputPath: e.path, filename: base };
+      }
       return { ...item, state: "skipped" };
+    }
     case "error":
       return { ...item, state: "failed", error: e.message };
   }
@@ -63,14 +68,26 @@ export function retryFailed(items: MediaItem[]): MediaItem[] {
   );
 }
 
-/** Az összes nem-kész tétel sorba állítása (letöltés indítása). A hiányzó fájlokat
- * force-szal állítjuk sorba, hogy az archívum ne hagyja ki őket. */
+// Amit NEM állítunk sorba: aktív, kész, vagy igazolt-meglévő fájlú kihagyott tétel.
+const KEEP: DownloadState[] = [
+  "resolving",
+  "downloading",
+  "postProcessing",
+  "writingMetadata",
+  "completed",
+];
+
+/**
+ * Letöltés indítása: minden tételt sorba állít, aminek nincs igazoltan meglévő fájlja.
+ * A yt-dlp `--no-overwrites` a ténylegesen meglévő fájlokat kihagyja, a törölteket
+ * újratölti — így a sorba állítás bőkezű lehet (a fájl-létezés dönt).
+ */
 export function enqueueAll(items: MediaItem[]): MediaItem[] {
-  const startable: DownloadState[] = ["pending", "failed", "cancelled"];
   return items.map((it) => {
-    if (it.state === "missing") return { ...it, state: "queued", force: true, error: undefined };
-    if (startable.includes(it.state)) return { ...it, state: "queued", error: undefined };
-    return it;
+    if (KEEP.includes(it.state)) return it;
+    // igazoltan meglévő fájlú kihagyott tétel: hagyjuk békén
+    if (it.state === "skipped" && it.outputPath) return it;
+    return { ...it, state: "queued", error: undefined };
   });
 }
 

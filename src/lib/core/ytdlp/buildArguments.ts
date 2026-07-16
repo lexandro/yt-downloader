@@ -11,11 +11,10 @@ export type BuildArgsInput = {
   settings: ProfileSettings;
   sourceType: SourceType;
   targetFolder: string;
-  archivePath: string;
   /** A tétel sorszáma (autonumber-start), hogy külön processzeknél is jó legyen a számozás. */
   index: number;
   url: string;
-  /** Kényszerített újraletöltés: az archívumot figyelmen kívül hagyja, felülír. */
+  /** Kényszerített újraletöltés: a meglévő fájlt is felülírja (nem hagyja ki). */
   force?: boolean;
 };
 
@@ -29,7 +28,7 @@ function joinPath(folder: string, rest: string): string {
 }
 
 export function buildArguments(input: BuildArgsInput): string[] {
-  const { settings, sourceType, targetFolder, archivePath, index, url, force } = input;
+  const { settings, sourceType, targetFolder, index, url, force } = input;
   const args: string[] = [];
 
   // formátum / minőség
@@ -43,11 +42,12 @@ export function buildArguments(input: BuildArgsInput): string[] {
     args.push("--autonumber-start", String(index));
   }
 
-  // archívum és már letöltöttek kihagyása; force esetén az archívumot kihagyjuk és felülírunk
+  // Kihagyás FÁJL-LÉTEZÉS alapján (nem archívum): ha a fájl megvan → kihagyja,
+  // ha törölték → újratölti. A force a meglévőt is felülírja.
   if (force) {
     args.push("--force-overwrites");
   } else if (settings.skipExisting) {
-    args.push("--download-archive", archivePath, "--no-overwrites");
+    args.push("--no-overwrites");
   }
 
   // metaadatok és borító

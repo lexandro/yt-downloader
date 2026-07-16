@@ -135,7 +135,7 @@ const DOWNLOAD_STATE_LABELS: Record<DownloadState, string> = {
   postProcessing: "Hang és kép egyesítése",
   writingMetadata: "Metaadatok írása",
   completed: "Elkészült",
-  skipped: "Kihagyva (archívum)",
+  skipped: "Kihagyva (megvan)",
   failed: "Hiba",
   cancelled: "Megszakítva",
   missing: "Hiányzik a fájl",

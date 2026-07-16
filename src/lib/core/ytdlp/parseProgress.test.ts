@@ -12,10 +12,16 @@ describe("parseProgressLine", () => {
     expect(e).toEqual({ kind: "progress", percent: 100, speed: "", eta: "" });
   });
 
-  it("archívum-kihagyást ismer fel", () => {
+  it("archívum-kihagyást ismer fel (fájlnév nélkül)", () => {
     expect(parseProgressLine("[download] abc has already been recorded in the archive")).toEqual({
       kind: "skipped",
     });
+  });
+
+  it("fájl-létezés kihagyást ismer fel a fájlnévvel", () => {
+    expect(
+      parseProgressLine("[download] D:\\Zene\\001 - Cim.mp3 has already been downloaded"),
+    ).toEqual({ kind: "skipped", path: "D:\\Zene\\001 - Cim.mp3" });
   });
 
   it("utófeldolgozási fázist ismer fel (kimeneti úttal együtt)", () => {
