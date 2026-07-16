@@ -25,6 +25,8 @@ class UiState {
   scope = $state<Scope>("current");
   sidebarFilter = $state<SidebarFilter>("all");
   detailOpen = $state(false);
+  /** A részletező panelben mutatott médiatétel sorszáma, vagy null. */
+  selectedItemOrder = $state<number | null>(null);
   search = $state("");
   newLibraryOpen = $state(false);
   /** A globális frissítés-összesítő modál nyitva van-e. */

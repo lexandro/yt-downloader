@@ -50,7 +50,11 @@
   </thead>
   <tbody>
     {#each items as item (item.order)}
-      <tr oncontextmenu={(e) => openMenu(e, item.order)}>
+      <tr
+        class:sel={ui.selectedItemOrder === item.order}
+        onclick={() => (ui.selectedItemOrder = item.order)}
+        oncontextmenu={(e) => openMenu(e, item.order)}
+      >
         <td class="cnum">{String(item.order).padStart(2, "0")}</td>
         <td>
           {#if item.state === "failed"}
@@ -115,8 +119,17 @@
     border-bottom: 1px solid var(--color-divider);
     vertical-align: middle;
   }
+  .dtable tbody tr {
+    cursor: pointer;
+  }
   .dtable tbody tr:hover {
     background: color-mix(in srgb, var(--color-text) 4%, transparent);
+  }
+  .dtable tbody tr.sel {
+    background: color-mix(in srgb, var(--color-accent) 9%, transparent);
+  }
+  .dtable tbody tr.sel:hover {
+    background: color-mix(in srgb, var(--color-accent) 13%, transparent);
   }
   .cnum {
     color: var(--color-neutral-500);

@@ -7,6 +7,7 @@
   import PlaceholderView from "./PlaceholderView.svelte";
   import Icon from "./Icon.svelte";
   import LibraryView from "$lib/features/library/LibraryView.svelte";
+  import DetailPanel from "$lib/features/library/DetailPanel.svelte";
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import GlobalRefreshDialog from "$lib/features/library/GlobalRefreshDialog.svelte";
@@ -43,6 +44,7 @@
     <Sidebar />
     {#if ui.view === "library"}
       <LibraryView />
+      {#if ui.detailOpen}<DetailPanel />{/if}
     {:else if ui.view === "environment"}
       <EnvironmentView />
     {:else if ui.view === "log"}

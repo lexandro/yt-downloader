@@ -23,7 +23,8 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 3. Environment checker és processzréteg
 - [x] 4. URL-listás letöltési MVP
 - [x] 5. Playlist és globális műveletek
-- [ ] 6. MVP UI befejezése és stabilizálás
+- [x] 6. MVP UI befejezése és stabilizálás (settings modálok, sötét mód, detail panel,
+      napló, build-size riport, MVP-doksi; hátralévő csiszolás: teljes drag&drop, haladó mód → 7. szakasz)
 
 ## MVP után
 
