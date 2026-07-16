@@ -1,0 +1,81 @@
+# Implementációs terv és MVP backlog — yt-downloader
+
+> Élő dokumentum. A prompt 25. §-ának szakaszaira épül, a repóhoz igazítva.
+> Munkamódszer szakaszonként: lépések leírása → érintett kód → kis koherens változtatások
+> → tesztek → ellenőrzések (`typecheck`+`test`+`cargo`) → doksi frissítés → rövid összefoglaló.
+> **Minden szakasz végén megállás felülvizsgálatra** (a felhasználó így kérte).
+
+## Megtartandó meglévő kód
+
+- `src-tauri/*` váz: single-instance, szigorú CSP, méret-optimalizált release profil, ikonok.
+- `src/lib/ipc.ts` (bővítendő, nem újraírandó), `src/routes/+layout.ts` (`ssr=false`).
+- Build/CI: `build.bat`, `.gitlab-ci.yml` (frontend quality), `svelte.config.js`, `vite.config.js`,
+  `tsconfig.json` (strict), `.gitattributes` (LF + `.bat` CRLF).
+- `greeting.ts` → a valódi belépő UI megjelenéséig marad; a 6. szakaszra kivezethető.
+
+## Szakaszok
+
+### 0. Repository- és designfelmérés — **KÉSZ** (ez a szállítmány)
+`architecture.md`, `configuration-format.md`, `implementation-plan.md` (ez), `risks.md`.
+Nincs még nagy implementáció. → megállás felülvizsgálatra.
+
+### 1. Technikai alapok
+- `core/domain` alaptípusok; `core/errors` (`AppError` + leképezés); `core/text` (magyar szövegréteg).
+- `ipc.ts` határ kiterjesztése typed stub-okkal (még natív implementáció nélkül ott, ahol nincs kész
+  Rust command); `state/` runes store-ok váza.
+- Design szerinti **fő layout-váz**: chrome (címsor/menü/toolbar), sidebar, közép, státuszsor —
+  statikus/mintaadatokkal, Modernist tokenekkel (`styles.css` → CSS-változók + téma).
+- `components/` alapok: `Icon` (Lucide, csak a használt ikonok — méret!), `Button`, `Toolbar`,
+  `StatusChip`, `Table`, `Modal`.
+- Rust: alap command-váz + 1-2 valódi command (pl. `get_storage_info`, `open_data_dir`) + Rust teszt.
+- Vitest zöld, komponensteszt-infra (jsdom + testing-library), CI quality zöld.
+- **Kész**: üres app indul, a fő layout látszik, tesztek futnak, CI zöld, nincs valódi letöltés.
+
+### 2. Konfiguráció, portable mód, könyvtárak
+- Rust: storage mode (`portable.flag`/`--portable`/appdata), atomi írás + `.bak`, adatkönyvtár megnyitása,
+  fájlfigyelés (debounce, event).
+- `core/config`: TOML parse/serialize/validate/migrate (`smol-toml`), `schemaVersion=1`, migrációs keret.
+- `core/urllist`: `sources/*.txt` parse/serialize (komment-megőrzés).
+- Könyvtár CRUD (létrehozás/szerkesztés/másolás/törlés megerősítéssel), sorrend, célmappa-választás.
+- Live config reload (`core` konfliktus-logika tesztelve). Export/import ZIP (Rust).
+- **Kész**: könyvtár újraindítás után változatlan; portable/telepített mód helyes; export könnyű;
+  hibás konfig nincs adatvesztés.
+
+### 3. Environment checker és processzréteg
+- Rust: tool-discovery (feloldási sorrend), verziólekérés, process spawn (exe+args), stdout/stderr
+  streaming event, cancel, executable-allowlist.
+- `core/environment` reducer; `features/environment` UI (10 / 10a képernyő); online freshness timeout-tal.
+- **Kész**: induló ellenőrzés működik, UI nem blokkol, Letöltés gomb az ellenőrzésig tiltott (tooltip),
+  hibás toolchain érthető, tesztfolyamat indítható/megszakítható.
+
+### 4. URL-listás letöltési MVP
+- `core/ytdlp`: `buildArguments`, `formatSelector`, `outputTemplate`, `parseProgress` (mind tesztelt).
+- `core/naming`: fájlnévsablon, Windows-szűrés, sorszámozás, hossz-limit. `core/queue`: várólista + állapotgép
+  (`pending…cancelled`, utófeldolgozási fázisokkal).
+- URL-lista szerkesztő + drag&drop sorrend (16. képernyő). Zene/videó presetek, album, metadata/thumbnail,
+  archive. Letöltés/cancel/retry, fájl/mappa megnyitás, állapot-visszaállítás újraindítás után.
+- **Kész**: URL-listás könyvtár, sorrend módosítható, MP3 letöltés + sorszámozás + archive-védés, progress
+  és utófeldolgozás látszik, hibás elem nem állítja le a sort.
+
+### 5. Playlist és globális műveletek
+- `core/playlist` diff (teljes tesztlefedettség); playlist metadata lekérés (média nélkül) + cache.
+- Aktuális / kijelölt / összes könyvtár frissítése; globális összesítő (09. képernyő); csak új elemek
+  várólistára; sorrend módosítható letöltés előtt; eltávolított/priváttá vált elemek kezelése.
+- **Kész**: playlist-könyvtár, frissítés mutatja az újakat, csak új elemek töltődnek, globális frissítés
+  egy művelettel.
+
+### 6. MVP UI befejezése és stabilizálás
+- Teljes design-átültetés (menük, kontextusmenük, detail panel, nagy settings modal — egyszerű mód,
+  loading/empty/error state, keyboard nav, accessibility, lognézet 15. képernyő, sötét mód).
+- Build-size riport, hibajavítás, MVP dokumentáció. Haladó mód: csak működő opciók aktívak (nincs álbeállítás).
+- **MVP kész**: mindennapi használatra alkalmas; URL-lista+playlist működik; biztonságos mentés; portable;
+  frissítés/új elemek; globális frissítés; Explorer-nyitás; CI zöld; Windows artifact; nincs adatvesztés,
+  nincs dekoratív-only vezérlő. → megállás felülvizsgálatra.
+
+## MVP utáni sorrend (nem ebben a menetben)
+7. Advanced settings · 8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
+10. Managed tools · 11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) · 12. Kényelmi funkciók.
+
+## Ellenőrzőlista minden szakasz végén
+`bun run typecheck` · `bun run test` · `bun run build` · `cargo fmt --check` ·
+`cargo clippy` · `cargo test` — mind zöld, mielőtt commit + push (main).

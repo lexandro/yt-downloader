@@ -1,7 +1,8 @@
 # ROADMAP — yt-downloader
 
-Fázisokra bontott terv. A design-dokumentáció és a részletes prompt később érkezik;
-addig csak egy minimál, üres app fut egy köszöntő üzenettel.
+Könyvtárközpontú yt-dlp letöltéskezelő Windowsra. A részletes prompt és a hifi design
+megérkezett (`doc/0_starter_prompt.md`, `doc/yt-dlp könyvtári alkalmazás UI.zip`).
+A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű állapot.
 
 ## Fázis 0 — Váz (kész)
 
@@ -9,19 +10,22 @@ addig csak egy minimál, üres app fut egy köszöntő üzenettel.
 - [x] Architektúra-határok: tiszta `src/lib/core/*.ts`, egyetlen Tauri-határ `src/lib/ipc.ts`
 - [x] Single-instance, szigorú CSP, `typecheck` + `test` parancsok
 
-## Fázis 1 — Üres app "hello" üzenettel (jelen feladat)
+## Fázis 0. szakasz — Repository- és designfelmérés (kész)
 
-- [x] `src/lib/core/greeting.ts` — tiszta köszöntő-logika + kolokált vitest teszt
-- [x] `src/routes/+page.svelte` — vékony UI, csak a köszöntő megjelenítése
-- [x] `bun run typecheck && bun run test` zöld
+- [x] Repository + design ZIP + `mdedit` + CI audit
+- [x] `doc/architecture.md`, `doc/configuration-format.md`, `doc/implementation-plan.md`, `doc/risks.md`
+- [ ] **Felülvizsgálat / terv jóváhagyása** ← itt tartunk
 
-## Fázis 2+ — A design/prompt megérkezése után
+## MVP szakaszok (a jóváhagyás után)
 
-A konkrét funkciók (URL-bevitel, formátum-választás, letöltés/konvertálás, haladásjelzés)
-a később megadott design-dokumentáció alapján kerülnek ide. Várható sarokpontok:
+- [ ] 1. Technikai alapok (layout-váz, core-struktúra, ipc-határ, tesztek, CI)
+- [ ] 2. Konfiguráció, portable mód, könyvtárak
+- [ ] 3. Environment checker és processzréteg
+- [ ] 4. URL-listás letöltési MVP
+- [ ] 5. Playlist és globális műveletek
+- [ ] 6. MVP UI befejezése és stabilizálás
 
-- [ ] Letöltő/konvertáló CLI integráció a Rust-oldalon (`tauri-plugin-shell` sidecar vagy
-      `std::process::Command`), a binárisok meglétének induláskori ellenőrzésével
-- [ ] `ipc.ts` bővítése a natív képességekhez (folyamat-indítás, fájlrendszer, dialog)
-- [ ] `capabilities/default.json` minimál bővítése, tételes indoklással
-- [ ] Core-modulok: URL-parse/validáció, formátum-modell, feladat-állapotgép — mind tesztelve
+## MVP után
+
+7. Advanced settings · 8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
+10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók.
