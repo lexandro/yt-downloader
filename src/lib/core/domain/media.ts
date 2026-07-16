@@ -40,4 +40,6 @@ export type MediaItem = {
   speed?: string;
   /** Hátralévő idő szövegként (pl. "0:48") vagy undefined. */
   eta?: string;
+  /** Hibaüzenet, ha az állapot "failed". */
+  error?: string;
 };
