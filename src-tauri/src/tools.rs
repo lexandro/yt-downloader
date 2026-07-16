@@ -139,6 +139,23 @@ fn missing(kind: &str, required: bool) -> ToolInfo {
     }
 }
 
+/// A yt-dlp futtatható parancsa: (program, alap-argumentumok). Közvetlen exe esetén
+/// üres alap-argumentumok; Python-modul esetén `["-m", "yt_dlp"]`. A run_ytdlp és a
+/// fetch_metadata is ezt használja (egyetlen feloldási pont — allowlist).
+pub fn ytdlp_command(
+    app: &AppHandle,
+    toolchain: &ToolchainConfig,
+) -> Result<(PathBuf, Vec<String>), String> {
+    let tools_dir = storage::data_dir(app)?.join("tools");
+    if let Some((path, _)) = find_executable("yt-dlp", &toolchain.yt_dlp_path, &tools_dir) {
+        return Ok((path, Vec::new()));
+    }
+    if let Some((py, _)) = find_executable("python", &toolchain.python_path, &tools_dir) {
+        return Ok((py, vec!["-m".to_string(), "yt_dlp".to_string()]));
+    }
+    Err("A yt-dlp nem található (sem közvetlenül, sem Python-modulként)".to_string())
+}
+
 /// yt-dlp: előbb közvetlen exe, ha nincs, Python-modulként (`python -m yt_dlp`).
 fn resolve_ytdlp(explicit: &str, tools_dir: &Path, python: Option<&Path>) -> ToolInfo {
     if let Some((path, source)) = find_executable("yt-dlp", explicit, tools_dir) {

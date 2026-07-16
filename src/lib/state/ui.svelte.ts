@@ -24,6 +24,8 @@ class UiState {
   detailOpen = $state(false);
   search = $state("");
   newLibraryOpen = $state(false);
+  /** Az URL-lista szerkesztő megnyitott könyvtárának id-je, vagy null. */
+  urlEditorLib = $state<string | null>(null);
   libMenu = $state<LibContextMenu | null>(null);
 
   setView(view: AppView): void {

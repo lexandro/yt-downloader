@@ -1,0 +1,204 @@
+// Letöltés-vezérlés könyvtáranként. MVP: egyszerre egy aktív médiatétel. A tiszta
+// döntéseket a core/queue és core/ytdlp végzi; ez a store köti össze az ipc-vel
+// (yt-dlp indítás + process-eventek), és tartja a per-könyvtár médialistát.
+
+import type { MediaItem } from "../core/domain/media";
+import type { LibraryConfig } from "../core/domain/library";
+import type { ProcessOutput, ProcessExit } from "../ipc";
+import { parseUrlList, extractUrls } from "../core/urllist/url-list";
+import { effectiveSettings } from "../core/config/effective";
+import { buildArguments } from "../core/ytdlp/buildArguments";
+import { parseProgressLine } from "../core/ytdlp/parseProgress";
+import { applyProgressEvent, nextQueuedIndex, enqueueAll, retryFailed } from "../core/queue/queue";
+import { formatDuration } from "../core/format/duration";
+import { toAppError } from "../core/errors/app-error";
+import { config } from "./config.svelte";
+import {
+  readSourceList,
+  fetchMetadata,
+  libraryArchivePath,
+  runYtdlp,
+  cancelProcess,
+  onProcessOutput,
+  onProcessExit,
+} from "../ipc";
+
+class DownloadsStore {
+  byLib = $state<Record<string, MediaItem[]>>({});
+  activeLib = $state<string | null>(null);
+
+  #activeId: number | null = null;
+  #activeOrder: number | null = null;
+  #cancelled = false;
+  #ready = false;
+
+  itemsFor(libId: string): MediaItem[] {
+    return this.byLib[libId] ?? [];
+  }
+
+  get downloading(): boolean {
+    return this.activeLib !== null;
+  }
+
+  /** Az éppen aktív tétel (a státuszsorhoz), vagy null. */
+  get active(): MediaItem | null {
+    if (this.activeLib === null || this.#activeOrder === null) return null;
+    return this.itemsFor(this.activeLib).find((i) => i.order === this.#activeOrder) ?? null;
+  }
+
+  /** A process-eventekre való feliratkozás (egyszer, induláskor). */
+  async initEvents(): Promise<void> {
+    if (this.#ready) return;
+    this.#ready = true;
+    try {
+      await onProcessOutput((e) => this.#onOutput(e));
+      await onProcessExit((e) => this.#onExit(e));
+    } catch {
+      // nem-Tauri környezet
+    }
+  }
+
+  /** Egy könyvtár médialistájának betöltése (URL-lista → tételek + metadata). */
+  async loadLibrary(library: LibraryConfig, reload = false): Promise<void> {
+    if (!reload && this.byLib[library.id]) return;
+    if (library.sourceType !== "url-list") {
+      this.byLib[library.id] = [];
+      return;
+    }
+    let text = "";
+    try {
+      text = (await readSourceList(library.id)) ?? "";
+    } catch {
+      text = "";
+    }
+    const urls = extractUrls(parseUrlList(text));
+    this.byLib[library.id] = urls.map((url, i) => ({
+      order: i + 1,
+      url,
+      title: url,
+      state: "pending" as const,
+    }));
+    void this.#fillMetadata(library.id, urls);
+  }
+
+  async #fillMetadata(libId: string, urls: string[]): Promise<void> {
+    if (urls.length === 0) return;
+    try {
+      const metas = await fetchMetadata(config.config.toolchain, urls);
+      const byUrl = new Map(metas.map((m) => [m.url, m]));
+      this.byLib[libId] = this.itemsFor(libId).map((it) => {
+        const m = byUrl.get(it.url);
+        return m
+          ? { ...it, title: m.title, videoId: m.id, duration: formatDuration(m.durationSeconds) }
+          : it;
+      });
+    } catch {
+      // offline / nincs yt-dlp — a lista nyers URL-ekkel marad
+    }
+  }
+
+  /** Letöltés indítása: a nem-kész tételek sorba állítása, majd feldolgozás. */
+  start(library: LibraryConfig): void {
+    this.byLib[library.id] = enqueueAll(this.itemsFor(library.id));
+    this.#cancelled = false;
+    if (this.activeLib === null) void this.#processNext(library.id);
+  }
+
+  /** Sikertelenek újrapróbálása. */
+  retry(library: LibraryConfig): void {
+    this.byLib[library.id] = retryFailed(this.itemsFor(library.id));
+    this.#cancelled = false;
+    if (this.activeLib === null) void this.#processNext(library.id);
+  }
+
+  /** Az aktív letöltés megszakítása (a sor leáll). */
+  async cancelActive(): Promise<void> {
+    this.#cancelled = true;
+    if (this.#activeId !== null) await cancelProcess(this.#activeId).catch(() => {});
+  }
+
+  async #processNext(libId: string): Promise<void> {
+    const library = config.config.libraries.find((l) => l.id === libId);
+    if (!library || this.#cancelled) {
+      this.#finishRun();
+      return;
+    }
+    const idx = nextQueuedIndex(this.itemsFor(libId));
+    if (idx < 0) {
+      this.#finishRun();
+      return;
+    }
+    const order = this.itemsFor(libId)[idx].order;
+    const url = this.itemsFor(libId)[idx].url;
+    this.activeLib = libId;
+    this.#activeOrder = order;
+    this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
+    try {
+      const settings = effectiveSettings(config.config, library);
+      const archivePath = await libraryArchivePath(libId);
+      const args = buildArguments({
+        settings,
+        sourceType: library.sourceType,
+        targetFolder: library.targetFolder,
+        archivePath,
+        index: settings.numberingStart + idx,
+        url,
+      });
+      this.#activeId = await runYtdlp(config.config.toolchain, args);
+    } catch (e) {
+      this.#update(libId, order, { state: "failed", error: toAppError(e).message });
+      this.#activeId = null;
+      void this.#processNext(libId);
+    }
+  }
+
+  #onOutput(e: ProcessOutput): void {
+    if (e.id !== this.#activeId || this.activeLib === null || this.#activeOrder === null) return;
+    const ev = parseProgressLine(e.line);
+    if (!ev) return;
+    const item = this.itemsFor(this.activeLib).find((i) => i.order === this.#activeOrder);
+    if (item) this.#update(this.activeLib, this.#activeOrder, applyProgressEvent(item, ev));
+  }
+
+  #onExit(e: ProcessExit): void {
+    if (e.id !== this.#activeId) return;
+    const libId = this.activeLib;
+    const order = this.#activeOrder;
+    if (libId !== null && order !== null) {
+      const item = this.itemsFor(libId).find((i) => i.order === order);
+      if (item && item.state !== "skipped" && item.state !== "failed") {
+        if (this.#cancelled) {
+          this.#update(libId, order, { state: "cancelled" });
+        } else if (e.success) {
+          this.#update(libId, order, { state: "completed", progress: 100 });
+        } else {
+          this.#update(libId, order, {
+            state: "failed",
+            error: item.error ?? "A letöltés hibával lépett ki",
+          });
+        }
+      }
+    }
+    this.#activeId = null;
+    const cont = this.activeLib;
+    this.activeLib = null;
+    this.#activeOrder = null;
+    if (cont && !this.#cancelled) void this.#processNext(cont);
+    else this.#cancelled = false;
+  }
+
+  #finishRun(): void {
+    this.activeLib = null;
+    this.#activeId = null;
+    this.#activeOrder = null;
+    this.#cancelled = false;
+  }
+
+  #update(libId: string, order: number, patch: Partial<MediaItem>): void {
+    this.byLib[libId] = this.itemsFor(libId).map((it) =>
+      it.order === order ? { ...it, ...patch } : it,
+    );
+  }
+}
+
+export const downloads = new DownloadsStore();

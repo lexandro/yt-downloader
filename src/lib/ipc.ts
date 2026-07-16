@@ -114,6 +114,32 @@ export function cancelProcess(id: number): Promise<void> {
   return invoke<void>("cancel_process", { id });
 }
 
+// — yt-dlp letöltés és metadata —
+
+export type MetaItem = {
+  url: string;
+  id: string;
+  title: string;
+  durationSeconds: number | null;
+  uploader: string | null;
+  error: string | null;
+};
+
+/** Egy tétel letöltésének indítása a felépített argumentumokkal; visszaadja a folyamat id-t. */
+export function runYtdlp(toolchain: ToolchainSettings, args: string[]): Promise<number> {
+  return invoke<number>("run_ytdlp", { toolchain, args });
+}
+
+/** Könnyített metadata-lekérés több URL-re (nincs médialetöltés). */
+export function fetchMetadata(toolchain: ToolchainSettings, urls: string[]): Promise<MetaItem[]> {
+  return invoke<MetaItem[]>("fetch_metadata", { toolchain, urls });
+}
+
+/** Egy könyvtár yt-dlp download-archive fájljának útja (a mappát létrehozza). */
+export function libraryArchivePath(id: string): Promise<string> {
+  return invoke<string>("library_archive_path", { id });
+}
+
 export type ProcessOutput = { id: number; stream: string; line: string };
 export type ProcessExit = { id: number; code: number | null; success: boolean };
 

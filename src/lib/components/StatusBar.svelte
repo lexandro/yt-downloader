@@ -5,6 +5,10 @@
   import { config } from "$lib/state/config.svelte";
   import { environment } from "$lib/state/environment.svelte";
   import { ui } from "$lib/state/ui.svelte";
+  import { downloads } from "$lib/state/downloads.svelte";
+
+  const activeCount = $derived(downloads.downloading ? 1 : 0);
+  const activeSpeed = $derived(downloads.active?.speed ?? "—");
 
   const envLabel = $derived(
     environment.phase === "checking"
@@ -32,9 +36,10 @@
   <button class="sbi clickable {envClass}" onclick={() => ui.setView("environment")}>
     <Icon name={environment.phase === "checking" ? "loader" : "shield-check"} size={14} spin={environment.phase === "checking"} />{envLabel}
   </button>
-  <span class="sbi"><Icon name="download" size={14} />{hu.statusBar.activeDownloads}: 0</span>
-  <span class="sbi"><Icon name="list" size={14} />{hu.statusBar.queued}: 0</span>
-  <span class="sbi"><Icon name="gauge" size={14} />{hu.statusBar.speed}: —</span>
+  <span class="sbi" class:dl={activeCount > 0}
+    ><Icon name="download" size={14} />{hu.statusBar.activeDownloads}: {activeCount}</span
+  >
+  <span class="sbi"><Icon name="gauge" size={14} />{hu.statusBar.speed}: {activeSpeed}</span>
   {#if config.parseError}
     <span class="sbi warn"><Icon name="triangle-alert" size={14} />Hibás konfiguráció — utolsó érvényes állapot</span>
   {:else if config.externallyReloaded}
@@ -87,6 +92,9 @@
   }
   .sbi.warn {
     color: var(--color-warn-text);
+  }
+  .sbi.dl {
+    color: var(--color-dl-text);
   }
   .clickable {
     cursor: pointer;

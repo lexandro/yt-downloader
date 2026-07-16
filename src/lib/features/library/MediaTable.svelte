@@ -1,8 +1,7 @@
 <script lang="ts">
   import { downloadStateLabel } from "$lib/core/text/hu";
   import { formatBytes } from "$lib/core/format/bytes";
-  import type { MediaItem } from "$lib/core/domain/media";
-  import type { DownloadState } from "$lib/core/domain/media";
+  import type { MediaItem, DownloadState } from "$lib/core/domain/media";
 
   let { items }: { items: MediaItem[] } = $props();
 
@@ -19,18 +18,26 @@
     failed: "err",
     cancelled: "err",
   };
+
+  const ACTIVE: DownloadState[] = ["downloading", "postProcessing", "writingMetadata", "resolving"];
+  const POST: DownloadState[] = ["postProcessing", "writingMetadata"];
+
+  function barClass(state: DownloadState): string {
+    if (POST.includes(state)) return "purple";
+    if (state === "completed") return "";
+    return "blue";
+  }
 </script>
 
 <table class="dtable">
   <thead>
     <tr>
       <th class="cnum">#</th>
-      <th style="width:150px">Állapot</th>
+      <th style="width:180px">Állapot</th>
       <th>Cím</th>
       <th>Hossz</th>
       <th>Formátum</th>
-      <th>Minőség</th>
-      <th>Fájlnév</th>
+      <th style="width:170px">Folyamat</th>
       <th>Méret</th>
     </tr>
   </thead>
@@ -39,13 +46,27 @@
       <tr>
         <td class="cnum">{String(item.order).padStart(2, "0")}</td>
         <td>
-          <span class="st {STATE_CLASS[item.state]}"><span class="dot"></span>{downloadStateLabel(item.state)}</span>
+          <span class="st {STATE_CLASS[item.state]}"
+            ><span class="dot"></span>{downloadStateLabel(item.state)}</span
+          >
         </td>
-        <td class="ctitle">{item.title}</td>
+        <td class="ctitle" title={item.title}>{item.title}</td>
         <td class="cdim">{item.duration ?? "—"}</td>
         <td class="cdim">{item.format ?? "—"}</td>
-        <td class="cdim">{item.quality ?? "—"}</td>
-        <td class="cmono">{item.filename ?? "—"}</td>
+        <td>
+          {#if ACTIVE.includes(item.state)}
+            <div class="rowprog">
+              <div class="bar">
+                <i class={barClass(item.state)} style="width:{POST.includes(item.state) ? 100 : (item.progress ?? 0)}%"></i>
+              </div>
+              <span class="pct">{POST.includes(item.state) ? "…" : `${Math.round(item.progress ?? 0)}%`}</span>
+            </div>
+          {:else if item.speed}
+            <span class="cdim">{item.speed}</span>
+          {:else}
+            <span class="cdim">—</span>
+          {/if}
+        </td>
         <td class="cdim">{item.sizeBytes != null ? formatBytes(item.sizeBytes) : "—"}</td>
       </tr>
     {/each}
@@ -90,7 +111,7 @@
   .ctitle {
     font-weight: 600;
     color: var(--color-text);
-    max-width: 340px;
+    max-width: 380px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -100,13 +121,34 @@
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
-  .cmono {
-    font-family: var(--font-mono);
-    font-size: 12px;
-    color: var(--color-neutral-700);
-    max-width: 220px;
+  .rowprog {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 140px;
+  }
+  .bar {
+    flex: 1;
+    height: 6px;
+    background: var(--color-neutral-300);
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  }
+  .bar i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+  }
+  .bar i.blue {
+    background: var(--color-dl);
+  }
+  .bar i.purple {
+    background: var(--color-post);
+  }
+  .pct {
+    font-size: 11.5px;
+    color: var(--color-neutral-700);
+    font-variant-numeric: tabular-nums;
+    width: 34px;
+    text-align: right;
   }
 </style>

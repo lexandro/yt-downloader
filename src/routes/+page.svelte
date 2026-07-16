@@ -5,8 +5,12 @@
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { environment } from "$lib/state/environment.svelte";
+  import { downloads } from "$lib/state/downloads.svelte";
 
   onMount(() => {
+    // Feliratkozás a folyamat-eventekre (letöltési progress) — egyszer.
+    void downloads.initEvents();
+
     void (async () => {
       // A tárolási mód/adatkönyvtár feloldása, majd config betöltés + fájlfigyelés.
       await storage.init();

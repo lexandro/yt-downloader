@@ -3,12 +3,16 @@
   import { hu, libraryStatusLabel } from "$lib/core/text/hu";
   import { openPath } from "$lib/ipc";
   import { environment } from "$lib/state/environment.svelte";
+  import { downloads } from "$lib/state/downloads.svelte";
   import type { Library } from "$lib/core/domain/library";
 
   let { library }: { library: Library } = $props();
 
   const downloadBlocked = $derived(!environment.canDownload);
   const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
+
+  const isDownloading = $derived(downloads.activeLib === library.id);
+  const hasFailed = $derived(downloads.itemsFor(library.id).some((i) => i.state === "failed"));
 
   function openInExplorer(): void {
     if (library.targetFolder) void openPath(library.targetFolder).catch(() => {});
@@ -63,18 +67,36 @@
   </div>
 
   <div class="lh-acts">
-    <button class="btn prim sm" disabled={downloadBlocked} title={blockTip}>
+    {#if isDownloading}
+      <button class="btn prim sm" style="background:#b26a00" onclick={() => downloads.cancelActive()}>
+        <Icon name="x" />Megszakítás
+      </button>
+    {:else}
+      <button
+        class="btn prim sm"
+        disabled={downloadBlocked}
+        title={blockTip}
+        onclick={() => downloads.start(library)}
+      >
+        <Icon name="download" />{hu.libraryHeader.downloadNew}
+      </button>
+    {/if}
+    <button class="btn outline sm" onclick={() => downloads.loadLibrary(library, true)}>
       <Icon name="refresh-cw" />{hu.libraryHeader.refresh}
     </button>
-    {#if library.newCount > 0}
-      <button class="btn outline sm" disabled={downloadBlocked} title={blockTip}>
-        <Icon name="download" />{hu.libraryHeader.downloadNew}
+    {#if hasFailed}
+      <button
+        class="btn outline sm"
+        disabled={downloadBlocked || isDownloading}
+        title={blockTip}
+        onclick={() => downloads.retry(library)}
+      >
+        <Icon name="refresh-cw" />Sikertelenek újrapróbálása
       </button>
     {/if}
     <button class="btn outline sm" onclick={openInExplorer}>
       <Icon name="folder-open" />{hu.libraryHeader.openInExplorer}
     </button>
-    <button class="btn outline sm"><Icon name="settings" />{hu.libraryHeader.settings}</button>
   </div>
 </div>
 

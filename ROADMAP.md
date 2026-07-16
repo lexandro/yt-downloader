@@ -21,7 +21,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 1. Technikai alapok (layout-váz, core-struktúra, ipc-határ, tesztek, CI)
 - [x] 2. Konfiguráció, portable mód, könyvtárak
 - [x] 3. Environment checker és processzréteg
-- [ ] 4. URL-listás letöltési MVP
+- [x] 4. URL-listás letöltési MVP
 - [ ] 5. Playlist és globális műveletek
 - [ ] 6. MVP UI befejezése és stabilizálás
 

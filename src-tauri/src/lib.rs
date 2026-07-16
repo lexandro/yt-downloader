@@ -3,6 +3,7 @@ mod data_fs;
 mod process;
 mod storage;
 mod tools;
+mod ytdlp;
 
 use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
@@ -64,7 +65,10 @@ pub fn run() {
             backup::import_backup,
             tools::check_environment,
             process::cancel_process,
-            process::run_self_test
+            process::run_self_test,
+            ytdlp::run_ytdlp,
+            ytdlp::fetch_metadata,
+            ytdlp::library_archive_path
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");

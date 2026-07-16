@@ -3,10 +3,19 @@
   import LibraryHeader from "./LibraryHeader.svelte";
   import MediaTable from "./MediaTable.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
+  import { downloads } from "$lib/state/downloads.svelte";
   import { ui } from "$lib/state/ui.svelte";
+  import { summarize } from "$lib/core/queue/queue";
 
   const library = $derived(libraries.selected);
-  const items = $derived(libraries.selectedItems);
+  const items = $derived(library ? downloads.itemsFor(library.id) : []);
+  const stats = $derived(summarize(items));
+
+  // A kijelölt könyvtár médialistájának betöltése (URL-lista → tételek + metadata).
+  $effect(() => {
+    const lib = library;
+    if (lib) void downloads.loadLibrary(lib);
+  });
 </script>
 
 <div class="main">
@@ -14,20 +23,21 @@
     <LibraryHeader {library} />
     <div class="listbar">
       <Icon name="list" size={14} />
-      {items.length} elem
-      <span class="right">
-        <span class="lb-item"><Icon name="arrow-up-down" size={14} />Sorrend</span>
-        <span class="lb-item"><Icon name="filter" size={14} />Szűrés</span>
-        <span class="lb-item"><Icon name="columns-3" size={14} />Oszlopok</span>
-      </span>
+      {items.length} elem · {stats.completed} kész · {stats.queued} várakozik{#if stats.active > 0}
+        · {stats.active} aktív{/if}{#if stats.failed > 0} · {stats.failed} hiba{/if}
     </div>
     <div class="content">
       {#if items.length > 0}
         <MediaTable {items} />
       {:else}
         <div class="empty">
-          <Icon name="list" size={40} />
-          <p>Ebben a könyvtárban még nincsenek betöltött elemek.</p>
+          <Icon name="link" size={40} />
+          <p>Ebben a könyvtárban még nincs URL. Adj hozzá URL-eket a forráslistához.</p>
+          {#if library.sourceType === "url-list"}
+            <button class="btn prim sm" onclick={() => (ui.urlEditorLib = library.id)}>
+              <Icon name="link" />URL-ek hozzáadása
+            </button>
+          {/if}
         </div>
       {/if}
     </div>
@@ -52,22 +62,11 @@
   .listbar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 8px;
     padding: 9px 22px;
     border-bottom: 1px solid var(--color-divider);
     font-size: 12.5px;
     color: var(--color-neutral-700);
-  }
-  .right {
-    margin-left: auto;
-    display: flex;
-    gap: 14px;
-    align-items: center;
-  }
-  .lb-item {
-    display: flex;
-    align-items: center;
-    gap: 5px;
   }
   .content {
     flex: 1;

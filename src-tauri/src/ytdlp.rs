@@ -1,0 +1,102 @@
+// yt-dlp futtatás: streamelő letöltés (a folyamatrétegen át) és metadata-lekérés.
+// Az executable-t a tools::ytdlp_command oldja fel (allowlist); a frontend csak
+// argumentumlistát ad, sose executable-t vagy shell stringet.
+
+use std::process::Command;
+
+use tauri::AppHandle;
+
+use crate::process;
+use crate::storage;
+use crate::tools::{self, ToolchainConfig};
+
+/// Egy letöltendő tétel indítása: base-args (pl. -m yt_dlp) + a felépített argumentumok.
+/// Streamel (process-output/-exit event) és visszaadja a folyamat azonosítóját.
+#[tauri::command]
+pub fn run_ytdlp(
+    app: AppHandle,
+    toolchain: ToolchainConfig,
+    args: Vec<String>,
+) -> Result<u64, String> {
+    let (program, mut full) = tools::ytdlp_command(&app, &toolchain)?;
+    full.extend(args);
+    process::spawn(&app, &program, &full)
+}
+
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct MetaItem {
+    pub url: String,
+    pub id: String,
+    pub title: String,
+    pub duration_seconds: Option<f64>,
+    pub uploader: Option<String>,
+    /// Ha az adott URL lekérése hibázott.
+    pub error: Option<String>,
+}
+
+fn str_field(v: &serde_json::Value, key: &str) -> Option<String> {
+    v.get(key).and_then(|x| x.as_str()).map(str::to_string)
+}
+
+/// Könnyített metadata-lekérés több URL-re (nincs médialetöltés). Egy yt-dlp
+/// processz kezeli az összes URL-t; soronként egy JSON objektum a stdouton.
+#[tauri::command]
+pub fn fetch_metadata(
+    app: AppHandle,
+    toolchain: ToolchainConfig,
+    urls: Vec<String>,
+) -> Result<Vec<MetaItem>, String> {
+    if urls.is_empty() {
+        return Ok(Vec::new());
+    }
+    let (program, base) = tools::ytdlp_command(&app, &toolchain)?;
+    let mut args = base;
+    for a in [
+        "--dump-json",
+        "--no-download",
+        "--no-playlist",
+        "--ignore-errors",
+    ] {
+        args.push(a.to_string());
+    }
+    args.extend(urls.iter().cloned());
+
+    let output = Command::new(&program)
+        .args(&args)
+        .output()
+        .map_err(|e| format!("A metadata-lekérés indítása sikertelen: {e}"))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut items = Vec::new();
+    for line in stdout.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
+            let url = str_field(&v, "webpage_url")
+                .or_else(|| str_field(&v, "original_url"))
+                .unwrap_or_default();
+            items.push(MetaItem {
+                url,
+                id: str_field(&v, "id").unwrap_or_default(),
+                title: str_field(&v, "title").unwrap_or_else(|| "(ismeretlen cím)".to_string()),
+                duration_seconds: v.get("duration").and_then(serde_json::Value::as_f64),
+                uploader: str_field(&v, "uploader"),
+                error: None,
+            });
+        }
+    }
+    Ok(items)
+}
+
+/// Egy könyvtár archive-fájljának útja (létrehozza az archives könyvtárat).
+#[tauri::command]
+pub fn library_archive_path(app: AppHandle, id: String) -> Result<String, String> {
+    crate::data_fs::validate_id(&id)?;
+    let dir = storage::data_dir(&app)?.join("archives");
+    std::fs::create_dir_all(&dir)
+        .map_err(|e| format!("Az archives könyvtár létrehozása sikertelen: {e}"))?;
+    Ok(dir.join(format!("{id}.txt")).to_string_lossy().to_string())
+}

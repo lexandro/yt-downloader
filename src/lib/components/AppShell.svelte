@@ -8,6 +8,7 @@
   import Icon from "./Icon.svelte";
   import LibraryView from "$lib/features/library/LibraryView.svelte";
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
+  import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
   import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
   import { hu } from "$lib/core/text/hu";
@@ -49,6 +50,9 @@
 
   {#if ui.newLibraryOpen}
     <NewLibraryDialog />
+  {/if}
+  {#if ui.urlEditorLib}
+    <UrlListEditor libId={ui.urlEditorLib} />
   {/if}
   <LibraryContextMenu />
 </div>
