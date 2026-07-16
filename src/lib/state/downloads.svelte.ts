@@ -9,6 +9,7 @@ import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
 import { parseUrlList, extractUrls } from "../core/urllist/url-list";
 import { extractYouTubeId } from "../core/urllist/youtube";
+import { diffPlaylist } from "../core/playlist/diff";
 import { effectiveSettings } from "../core/config/effective";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
@@ -20,6 +21,7 @@ import { log } from "./log.svelte";
 import {
   readSourceList,
   fetchMetadata,
+  fetchPlaylist,
   runYtdlp,
   cancelProcess,
   onProcessOutput,
@@ -30,11 +32,15 @@ import {
   openPath,
 } from "../ipc";
 
+/** Per-könyvtár frissítési meta (sidebar/fejléc jelöléshez). */
+export type LibraryMeta = { newCount: number; removed: number; unavailable: number; lastCheck: string };
+
 // Betöltéskor megőrzött (nem futásidejű) állapotok; a többi „nincs letöltve"-re esik.
 const PRESERVE: DownloadState[] = ["completed", "skipped", "failed", "missing"];
 
 class DownloadsStore {
   byLib = $state<Record<string, MediaItem[]>>({});
+  libMeta = $state<Record<string, LibraryMeta>>({});
   activeLib = $state<string | null>(null);
 
   #activeId: number | null = null;
@@ -44,6 +50,10 @@ class DownloadsStore {
 
   itemsFor(libId: string): MediaItem[] {
     return this.byLib[libId] ?? [];
+  }
+
+  metaFor(libId: string): LibraryMeta | undefined {
+    return this.libMeta[libId];
   }
 
   get downloading(): boolean {
@@ -74,8 +84,8 @@ class DownloadsStore {
    */
   async loadLibrary(library: LibraryConfig, reload = false): Promise<void> {
     if (!reload && this.byLib[library.id]) return;
-    if (library.sourceType !== "url-list") {
-      this.byLib[library.id] = [];
+    if (library.sourceType === "playlist") {
+      await this.#loadPlaylist(library);
       return;
     }
     const [srcText, cacheText] = await Promise.all([
@@ -112,6 +122,39 @@ class DownloadsStore {
     // Metaadat CSAK az ismeretlen (cím nélküli) tételekre — a cache-elt hossz/cím marad.
     const needMeta = this.itemsFor(library.id).filter((it) => !it.videoId).map((it) => it.url);
     if (needMeta.length > 0) void this.#fillMetadata(library.id, needMeta);
+  }
+
+  /** Playlist-könyvtár betöltése: flat-lekérés → diff a cache-szel → lista + meta. */
+  async #loadPlaylist(library: LibraryConfig): Promise<void> {
+    if (!library.playlistUrl) {
+      this.byLib[library.id] = [];
+      return;
+    }
+    const cached = this.#parseCache(await readLibraryCache(library.id).catch(() => null));
+    log.add("app", "info", `Playlist frissítése: ${library.name}…`);
+    let entries;
+    try {
+      entries = await fetchPlaylist(config.config.toolchain, library.playlistUrl);
+    } catch (e) {
+      log.add("app", "error", `Playlist-lekérés hiba: ${toAppError(e).technicalDetails ?? toAppError(e).message}`);
+      if (!this.byLib[library.id]) this.byLib[library.id] = cached; // utolsó ismert állapot
+      return;
+    }
+    const diff = diffPlaylist(entries, cached);
+    this.byLib[library.id] = diff.items;
+    this.libMeta[library.id] = {
+      newCount: diff.newCount,
+      removed: diff.removedCount,
+      unavailable: diff.unavailableCount,
+      lastCheck: new Date().toLocaleTimeString("hu-HU"),
+    };
+    log.add(
+      "app",
+      "info",
+      `Playlist kész: ${entries.length} elem · ${diff.newCount} új${diff.removedCount ? ` · ${diff.removedCount} eltávolítva` : ""}${diff.unavailableCount ? ` · ${diff.unavailableCount} nem elérhető` : ""}.`,
+    );
+    await this.#checkMissing(library.id);
+    void this.#persistCache(library.id);
   }
 
   #parseCache(text: string | null): MediaItem[] {
@@ -196,6 +239,35 @@ class DownloadsStore {
     if (this.activeLib === null) void this.#processNext(library.id);
   }
 
+  /** Egy könyvtár frissítése (playlist újralekérés / URL-lista + metaadat). */
+  async refreshLibrary(library: LibraryConfig): Promise<void> {
+    await this.loadLibrary(library, true);
+  }
+
+  /** Több könyvtár frissítése egymás után (globális frissítés). */
+  async refreshMany(libraries: LibraryConfig[]): Promise<void> {
+    for (const lib of libraries) await this.loadLibrary(lib, true);
+  }
+
+  /** Frissítés + az új elemek letöltése a megadott könyvtárakra (globális művelet). */
+  async refreshAndDownload(libraries: LibraryConfig[]): Promise<void> {
+    await this.refreshMany(libraries);
+    for (const lib of libraries) this.byLib[lib.id] = enqueueAll(this.itemsFor(lib.id));
+    this.#cancelled = false;
+    if (this.activeLib === null) {
+      const next = this.#pickNextLib();
+      if (next) void this.#processNext(next);
+    }
+  }
+
+  /** Egy tetszőleges könyvtár, amelynek van sorban álló tétele (globális folytatáshoz). */
+  #pickNextLib(): string | null {
+    for (const libId of Object.keys(this.byLib)) {
+      if (nextQueuedIndex(this.itemsFor(libId)) >= 0) return libId;
+    }
+    return null;
+  }
+
   /** Egy tétel kényszerített újraletöltése (archívum figyelmen kívül) — pl. törölt fájl. */
   forceRedownload(library: LibraryConfig, order: number): void {
     this.#update(library.id, order, { state: "queued", force: true, error: undefined, progress: undefined });
@@ -227,6 +299,12 @@ class DownloadsStore {
     }
     const idx = nextQueuedIndex(this.itemsFor(libId));
     if (idx < 0) {
+      // Ennek a könyvtárnak kiürült a sora — folytatás egy másik könyvtárral (globális).
+      const nextLib = this.#pickNextLib();
+      if (nextLib && nextLib !== libId && !this.#cancelled) {
+        void this.#processNext(nextLib);
+        return;
+      }
       log.add("app", "info", "A letöltési sor kiürült.");
       this.#finishRun();
       return;

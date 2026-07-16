@@ -117,6 +117,98 @@ fn fetch_metadata_blocking(
     Ok(items)
 }
 
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PlaylistEntry {
+    pub id: String,
+    pub url: String,
+    pub title: String,
+    pub duration_seconds: Option<f64>,
+    pub available: bool,
+}
+
+fn entry_available(title: &Option<String>) -> bool {
+    match title.as_deref() {
+        None => false,
+        Some(t) => !matches!(
+            t,
+            "[Private video]" | "[Deleted video]" | "[Unavailable video]"
+        ),
+    }
+}
+
+/// Könnyített playlist-lekérés (--flat-playlist): nincs médialetöltés, csak a
+/// bejegyzések azonosítója/címe. Háttérszálon fut (nem fagyaszt).
+#[tauri::command]
+pub async fn fetch_playlist(
+    app: AppHandle,
+    toolchain: ToolchainConfig,
+    url: String,
+) -> Result<Vec<PlaylistEntry>, String> {
+    tauri::async_runtime::spawn_blocking(move || fetch_playlist_blocking(&app, &toolchain, &url))
+        .await
+        .map_err(|e| format!("A playlist-lekérés feladat hibája: {e}"))?
+}
+
+fn fetch_playlist_blocking(
+    app: &AppHandle,
+    toolchain: &ToolchainConfig,
+    url: &str,
+) -> Result<Vec<PlaylistEntry>, String> {
+    let (program, base) = tools::ytdlp_command(app, toolchain)?;
+    let mut args = base;
+    for a in ["--flat-playlist", "--dump-single-json"] {
+        args.push(a.to_string());
+    }
+    args.push(url.to_string());
+
+    let mut cmd = Command::new(&program);
+    cmd.args(&args);
+    cmd.env("PYTHONUTF8", "1");
+    cmd.env("PYTHONIOENCODING", "utf-8");
+    process::no_window(&mut cmd);
+    let output = cmd
+        .output()
+        .map_err(|e| format!("A playlist-lekérés indítása sikertelen: {e}"))?;
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let root: serde_json::Value = serde_json::from_str(stdout.trim()).map_err(|_| {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let msg = stderr.trim();
+        if msg.is_empty() {
+            "A playlist nem értelmezhető (üres válasz)".to_string()
+        } else {
+            msg.lines().take(5).collect::<Vec<_>>().join(" | ")
+        }
+    })?;
+
+    let entries = root
+        .get("entries")
+        .and_then(serde_json::Value::as_array)
+        .ok_or_else(|| "A válasz nem tartalmaz playlist-bejegyzéseket".to_string())?;
+
+    let mut items = Vec::new();
+    for e in entries {
+        let id = str_field(e, "id").unwrap_or_default();
+        if id.is_empty() {
+            continue;
+        }
+        let title = str_field(e, "title");
+        let available = entry_available(&title);
+        let url = str_field(e, "url")
+            .or_else(|| str_field(e, "webpage_url"))
+            .unwrap_or_else(|| format!("https://www.youtube.com/watch?v={id}"));
+        items.push(PlaylistEntry {
+            id,
+            url,
+            title: title.unwrap_or_else(|| "(ismeretlen cím)".to_string()),
+            duration_seconds: e.get("duration").and_then(serde_json::Value::as_f64),
+            available,
+        });
+    }
+    Ok(items)
+}
+
 /// Egy könyvtár archive-fájljának útja (létrehozza az archives könyvtárat).
 #[tauri::command]
 pub fn library_archive_path(app: AppHandle, id: String) -> Result<String, String> {

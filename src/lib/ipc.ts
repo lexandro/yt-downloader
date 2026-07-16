@@ -10,6 +10,7 @@ import { readTextFile, writeTextFile, watch } from "@tauri-apps/plugin-fs";
 import type { StorageInfo } from "./core/domain/storage";
 import type { EnvironmentReport } from "./core/environment/types";
 import type { ToolchainSettings } from "./core/domain/settings";
+import type { PlaylistEntry } from "./core/playlist/diff";
 
 /** Egy exportált backup ZIP tartalmi manifestje (validáláshoz, kicsomagolás előtt). */
 export type BackupManifest = {
@@ -152,6 +153,11 @@ export function runYtdlp(toolchain: ToolchainSettings, args: string[]): Promise<
 /** Könnyített metadata-lekérés több URL-re (nincs médialetöltés). */
 export function fetchMetadata(toolchain: ToolchainSettings, urls: string[]): Promise<MetaItem[]> {
   return invoke<MetaItem[]>("fetch_metadata", { toolchain, urls });
+}
+
+/** Könnyített playlist-lekérés (flat): a bejegyzések azonosítója/címe, média nélkül. */
+export function fetchPlaylist(toolchain: ToolchainSettings, url: string): Promise<PlaylistEntry[]> {
+  return invoke<PlaylistEntry[]>("fetch_playlist", { toolchain, url });
 }
 
 /** Egy könyvtár yt-dlp download-archive fájljának útja (a mappát létrehozza). */

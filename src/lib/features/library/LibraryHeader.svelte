@@ -13,6 +13,7 @@
 
   const isDownloading = $derived(downloads.activeLib === library.id);
   const hasFailed = $derived(downloads.itemsFor(library.id).some((i) => i.state === "failed"));
+  const meta = $derived(downloads.metaFor(library.id));
 
   function openInExplorer(): void {
     if (library.targetFolder) void openPath(library.targetFolder).catch(() => {});
@@ -63,6 +64,11 @@
     <span class="m"><Icon name="layers" size={14} />{hu.libraryHeader.profile}: <b>{library.profileId}</b></span>
     {#if library.newCount > 0}
       <span class="m">{hu.libraryHeader.newItems}: <b>{library.newCount}</b></span>
+    {/if}
+    {#if meta}
+      <span class="m"><Icon name="search-check" size={14} />Ellenőrizve: <b>{meta.lastCheck}</b></span>
+      {#if meta.removed > 0}<span class="m">Eltávolítva: <b>{meta.removed}</b></span>{/if}
+      {#if meta.unavailable > 0}<span class="m">Nem elérhető: <b>{meta.unavailable}</b></span>{/if}
     {/if}
   </div>
 

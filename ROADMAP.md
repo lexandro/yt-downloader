@@ -22,7 +22,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 2. Konfiguráció, portable mód, könyvtárak
 - [x] 3. Environment checker és processzréteg
 - [x] 4. URL-listás letöltési MVP
-- [ ] 5. Playlist és globális műveletek
+- [~] 5. Playlist és globális műveletek (fetch+diff+refresh+globális letöltés kész; összesítő modál hátra)
 - [ ] 6. MVP UI befejezése és stabilizálás
 
 ## MVP után

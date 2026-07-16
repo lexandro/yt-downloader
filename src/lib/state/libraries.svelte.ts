@@ -2,13 +2,23 @@
 // adat a config store-ból jön; a runtime állapot (status, newCount) a 3./5. szakaszban
 // töltődik fel valós adattal — addig alapértelmezett „naprakész".
 
-import type { Library, LibraryConfig } from "../core/domain/library";
+import type { Library, LibraryConfig, LibraryStatus } from "../core/domain/library";
 import type { MediaItem } from "../core/domain/media";
 import { orderedLibraries } from "../core/library/library-ops";
 import { config } from "./config.svelte";
+import { downloads } from "./downloads.svelte";
 
+// A runtime státusz és az új-elem szám a letöltés-store aktuális tételeiből származik.
 function toRuntime(lib: LibraryConfig): Library {
-  return { ...lib, status: "up-to-date", newCount: 0 };
+  const items = downloads.itemsFor(lib.id);
+  const newCount = items.filter((i) => i.state === "pending").length;
+  let status: LibraryStatus;
+  if (downloads.activeLib === lib.id) status = "running";
+  else if (items.some((i) => i.state === "failed")) status = "error";
+  else if (items.some((i) => i.state === "missing")) status = "check-needed";
+  else if (newCount > 0) status = "new-items";
+  else status = "up-to-date";
+  return { ...lib, status, newCount };
 }
 
 class LibraryState {

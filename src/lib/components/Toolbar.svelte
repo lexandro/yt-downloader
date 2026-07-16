@@ -5,19 +5,14 @@
   import { environment } from "$lib/state/environment.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { config } from "$lib/state/config.svelte";
+  import { orderedLibraries } from "$lib/core/library/library-ops";
 
   // A letöltésindítás a környezetellenőrzés végéig / a hiányzó eszközök pótlásáig tiltott.
   const downloadBlocked = $derived(!environment.canDownload);
   const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
   const isDownloading = $derived(downloads.downloading);
 
-  function startSelected(): void {
-    const lib = libraries.selected;
-    if (lib) downloads.start(lib);
-  }
-
-  // A műveletgombok tényleges bekötése a 3–6. szakaszban történik (letöltés,
-  // könyvtár-CRUD stb.). A hatókör-választó már most valódi állapotot vált.
   const scopes: { value: Scope; label: string }[] = [
     { value: "current", label: hu.scope.current },
     { value: "selected", label: hu.scope.selected },
@@ -25,6 +20,24 @@
   ];
 
   const selected = $derived(libraries.selected);
+
+  // A hatókörnek megfelelő könyvtárak. (A „Kijelölt" a több-könyvtár kijelölésig az aktuálist jelenti.)
+  function scopedLibraries() {
+    if (ui.scope === "all") return orderedLibraries(config.config);
+    return selected ? [selected] : [];
+  }
+
+  function refreshAndDownload(): void {
+    void downloads.refreshAndDownload(scopedLibraries());
+  }
+
+  function refreshOnly(): void {
+    void downloads.refreshMany(scopedLibraries());
+  }
+
+  function startSelected(): void {
+    if (selected) downloads.start(selected);
+  }
 
   function openUrlEditor(): void {
     if (selected && selected.sourceType === "url-list") ui.urlEditorLib = selected.id;
@@ -36,7 +49,7 @@
     class="btn prim"
     disabled={downloadBlocked || isDownloading}
     title={blockTip}
-    onclick={startSelected}
+    onclick={refreshAndDownload}
   >
     <Icon name="refresh-cw" />{hu.toolbar.refreshAndDownload}
   </button>
@@ -50,6 +63,9 @@
     onclick={openUrlEditor}
   >
     <Icon name="link" />{hu.toolbar.addUrl}
+  </button>
+  <button class="btn" disabled={isDownloading} onclick={refreshOnly}>
+    <Icon name="search" />{hu.toolbar.findNew}
   </button>
   <button class="btn" disabled={downloadBlocked || isDownloading} title={blockTip} onclick={startSelected}>
     <Icon name="download" />{hu.toolbar.startDownload}

@@ -83,6 +83,7 @@ pub fn run() {
             process::run_self_test,
             ytdlp::run_ytdlp,
             ytdlp::fetch_metadata,
+            ytdlp::fetch_playlist,
             ytdlp::library_archive_path
         ])
         .build(tauri::generate_context!())
