@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { onMount } from "svelte";
   import Modal from "$lib/components/Modal.svelte";
   import Icon from "$lib/components/Icon.svelte";
   import { ui } from "$lib/state/ui.svelte";
@@ -17,15 +18,16 @@
 
   const duplicates = $derived(new Set(findDuplicateUrls(urls)));
 
-  // A forrásfájl betöltése megnyitáskor (a kommenteket az UI nem szerkeszti;
-  // külső szerkesztővel megmaradnak, a live reload betölti).
-  $effect(() => {
+  // A forrásfájl betöltése EGYSZER, megnyitáskor. Csak akkor írjuk felül a listát, ha
+  // a felhasználó közben még nem adott hozzá URL-t (késve beérkező betöltés elleni védelem).
+  onMount(() => {
     void (async () => {
       try {
         const text = (await readSourceList(libId)) ?? "";
-        urls = extractUrls(parseUrlList(text));
+        const loaded = extractUrls(parseUrlList(text));
+        if (urls.length === 0 && loaded.length > 0) urls = loaded;
       } catch {
-        urls = [];
+        // marad a jelenlegi (üres) lista
       }
     })();
   });
@@ -52,7 +54,10 @@
     if (busy) return;
     busy = true;
     try {
-      await writeSourceList(libId, serializeUrlList(urlsToLines(urls)));
+      // A még be nem illesztett piszkozatot is beolvasztjuk, hogy a „paste → Mentés"
+      // (a Hozzáadás kihagyásával) se vesszen el.
+      const finalUrls = [...urls, ...normalizePaste(draft)];
+      await writeSourceList(libId, serializeUrlList(urlsToLines(finalUrls)));
       if (library) await downloads.loadLibrary(library, true);
       ui.urlEditorLib = null;
     } catch {
