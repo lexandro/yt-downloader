@@ -88,8 +88,10 @@ fn fetch_metadata_blocking(
             continue;
         }
         if let Ok(v) = serde_json::from_str::<serde_json::Value>(line) {
-            let url = str_field(&v, "webpage_url")
-                .or_else(|| str_field(&v, "original_url"))
+            // original_url = a felhasználó által megadott URL (ehhez tudunk párosítani);
+            // ha nincs, a webpage_url a kanonikus.
+            let url = str_field(&v, "original_url")
+                .or_else(|| str_field(&v, "webpage_url"))
                 .unwrap_or_default();
             items.push(MetaItem {
                 url,

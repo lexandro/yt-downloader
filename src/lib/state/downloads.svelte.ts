@@ -6,6 +6,7 @@ import type { MediaItem } from "../core/domain/media";
 import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
 import { parseUrlList, extractUrls } from "../core/urllist/url-list";
+import { extractYouTubeId } from "../core/urllist/youtube";
 import { effectiveSettings } from "../core/config/effective";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
@@ -54,8 +55,9 @@ class DownloadsStore {
     try {
       await onProcessOutput((e) => this.#onOutput(e));
       await onProcessExit((e) => this.#onExit(e));
-    } catch {
-      // nem-Tauri környezet
+      log.add("app", "info", "Folyamat-események figyelése aktív.");
+    } catch (e) {
+      log.add("app", "error", `Nem sikerült feliratkozni a folyamat-eseményekre: ${toAppError(e).message}`);
     }
   }
 
@@ -79,16 +81,23 @@ class DownloadsStore {
       title: url,
       state: "pending" as const,
     }));
+    log.add("app", "info", `Könyvtár betöltve: ${library.name} — ${urls.length} URL a forráslistából.`);
     void this.#fillMetadata(library.id, urls);
   }
 
   async #fillMetadata(libId: string, urls: string[]): Promise<void> {
     if (urls.length === 0) return;
+    log.add("app", "info", `Metaadatok lekérése ${urls.length} URL-re (yt-dlp --dump-json)…`);
     try {
       const metas = await fetchMetadata(config.config.toolchain, urls);
+      log.add("app", "info", `Metaadat-lekérés kész: ${metas.length}/${urls.length} elem.`);
+      // Párosítás elsődlegesen videó-azonosító, másodlagosan az eredeti URL alapján
+      // (a beillesztett és a kanonikus URL gyakran eltér).
+      const byId = new Map(metas.filter((m) => m.id).map((m) => [m.id, m]));
       const byUrl = new Map(metas.map((m) => [m.url, m]));
       this.byLib[libId] = this.itemsFor(libId).map((it) => {
-        const m = byUrl.get(it.url);
+        const id = extractYouTubeId(it.url);
+        const m = (id && byId.get(id)) || byUrl.get(it.url);
         return m
           ? { ...it, title: m.title, videoId: m.id, duration: formatDuration(m.durationSeconds) }
           : it;
@@ -105,8 +114,11 @@ class DownloadsStore {
   /** Letöltés indítása: a nem-kész tételek sorba állítása, majd feldolgozás. */
   start(library: LibraryConfig): void {
     this.byLib[library.id] = enqueueAll(this.itemsFor(library.id));
+    const queued = this.itemsFor(library.id).filter((i) => i.state === "queued").length;
+    log.add("app", "info", `Letöltés indítása kérve: ${library.name} — ${queued} tétel a sorban.`);
     this.#cancelled = false;
     if (this.activeLib === null) void this.#processNext(library.id);
+    else log.add("app", "info", "Már fut egy letöltés — a többi a sorba került.");
   }
 
   /** Sikertelenek újrapróbálása. */
@@ -130,6 +142,7 @@ class DownloadsStore {
     }
     const idx = nextQueuedIndex(this.itemsFor(libId));
     if (idx < 0) {
+      log.add("app", "info", "A letöltési sor kiürült.");
       this.#finishRun();
       return;
     }
@@ -152,6 +165,7 @@ class DownloadsStore {
       });
       log.add("app", "info", `Letöltés indítása: ${item.title}`);
       this.#activeId = await runYtdlp(config.config.toolchain, args);
+      log.add("app", "debug", `yt-dlp folyamat elindult (id=${this.#activeId}).`);
     } catch (e) {
       const err = toAppError(e);
       this.#update(libId, order, { state: "failed", error: err.message });
