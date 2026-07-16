@@ -67,6 +67,19 @@
     urls = next;
   }
 
+  let copiedIdx = $state<number | null>(null);
+  async function copy(i: number): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(urls[i]);
+      copiedIdx = i;
+      setTimeout(() => {
+        if (copiedIdx === i) copiedIdx = null;
+      }, 1200);
+    } catch {
+      // vágólap nem elérhető
+    }
+  }
+
   async function save(): Promise<void> {
     if (busy) return;
     busy = true;
@@ -114,11 +127,14 @@
     {#each urls as url, i (i)}
       <div class="row" class:dup={duplicates.has(url)}>
         <span class="num">{String(i + 1).padStart(2, "0")}</span>
-        <span class="url mono" title={url}>{url}</span>
+        <input class="input mono url-in" bind:value={urls[i]} spellcheck="false" aria-label="URL {i + 1}" />
         <div class="acts">
-          <button class="ib" aria-label="Feljebb" onclick={() => move(i, -1)}><Icon name="arrow-up-down" size={14} /></button>
-          <button class="ib" aria-label="Lejjebb" onclick={() => move(i, 1)}><Icon name="arrow-up-down" size={14} /></button>
-          <button class="ib danger" aria-label="Törlés" onclick={() => remove(i)}><Icon name="x" size={14} /></button>
+          <button class="ib" aria-label="Másolás" title="URL másolása" onclick={() => copy(i)}>
+            <Icon name={copiedIdx === i ? "check" : "link-2"} size={14} />
+          </button>
+          <button class="ib" aria-label="Feljebb" title="Feljebb" onclick={() => move(i, -1)}><Icon name="arrow-up-down" size={14} /></button>
+          <button class="ib" aria-label="Lejjebb" title="Lejjebb" onclick={() => move(i, 1)}><Icon name="arrow-up-down" size={14} /></button>
+          <button class="ib danger" aria-label="Törlés" title="Törlés" onclick={() => remove(i)}><Icon name="x" size={14} /></button>
         </div>
       </div>
     {:else}
@@ -175,13 +191,12 @@
     font-variant-numeric: tabular-nums;
     width: 26px;
   }
-  .url {
+  .url-in {
     flex: 1;
     min-width: 0;
+    min-height: 30px;
     font-size: 12.5px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    padding: 4px 8px;
   }
   .acts {
     display: flex;
