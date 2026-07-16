@@ -78,7 +78,41 @@ export const hu = {
     openDataDir: "Adatkönyvtár megnyitása",
     notWritable: "Az adatkönyvtár nem írható",
   },
+
+  env: {
+    title: "Környezeti állapot",
+    recheck: "Újraellenőrzés",
+    checking: "A letöltési környezet ellenőrzése folyamatban…",
+    checkingShort: "Környezet ellenőrzése…",
+    downloadBlocked: "A letöltés a környezet ellenőrzéséig / a hiányzó eszközök pótlásáig tiltott.",
+    groupRequired: "Kötelező komponensek",
+    groupOptional: "Nem kötelező komponensek",
+    groupPermissions: "Jogosultságok és mappák",
+    found: "Rendben",
+    missing: "Hiányzik",
+    dataDirWritable: "Adatkönyvtár írható",
+    dataDirNotWritable: "Az adatkönyvtár nem írható",
+    pythonModule: "Python-modulként",
+    selfTest: "Tesztfolyamat futtatása",
+    cancel: "Megszakítás",
+    version: "Verzió",
+    path: "Elérési út",
+    source: "Forrás",
+  },
 } as const;
+
+const TOOL_NAMES: Record<string, string> = {
+  "yt-dlp": "yt-dlp",
+  ffmpeg: "FFmpeg",
+  ffprobe: "FFprobe",
+  python: "Python",
+  node: "Node.js",
+  deno: "Deno",
+};
+
+export function toolDisplayName(kind: string): string {
+  return TOOL_NAMES[kind] ?? kind;
+}
 
 const LIBRARY_STATUS_LABELS: Record<LibraryStatus, string> = {
   "up-to-date": "Naprakész",

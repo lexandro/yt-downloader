@@ -2,6 +2,11 @@
   import Icon from "./Icon.svelte";
   import { hu } from "$lib/core/text/hu";
   import { ui, type Scope } from "$lib/state/ui.svelte";
+  import { environment } from "$lib/state/environment.svelte";
+
+  // A letöltésindítás a környezetellenőrzés végéig / a hiányzó eszközök pótlásáig tiltott.
+  const downloadBlocked = $derived(!environment.canDownload);
+  const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
 
   // A műveletgombok tényleges bekötése a 3–6. szakaszban történik (letöltés,
   // könyvtár-CRUD stb.). A hatókör-választó már most valódi állapotot vált.
@@ -11,17 +16,17 @@
     { value: "all", label: hu.scope.all },
   ];
 
-  // A többi művelet bekötése a 3–4. szakaszban (letöltés/keresés).
+  // A többi művelet bekötése a 4. szakaszban (letöltés/keresés).
   const secondary = [
-    { icon: "link", label: hu.toolbar.addUrl },
-    { icon: "search", label: hu.toolbar.findNew },
-    { icon: "download", label: hu.toolbar.startDownload },
-    { icon: "pause", label: hu.toolbar.pause },
+    { icon: "link", label: hu.toolbar.addUrl, gated: false },
+    { icon: "search", label: hu.toolbar.findNew, gated: false },
+    { icon: "download", label: hu.toolbar.startDownload, gated: true },
+    { icon: "pause", label: hu.toolbar.pause, gated: false },
   ];
 </script>
 
 <div class="toolbar">
-  <button class="btn prim">
+  <button class="btn prim" disabled={downloadBlocked} title={blockTip}>
     <Icon name="refresh-cw" />{hu.toolbar.refreshAndDownload}
   </button>
   <div class="tbsep"></div>
@@ -29,7 +34,9 @@
     <Icon name="folder-plus" />{hu.toolbar.newLibrary}
   </button>
   {#each secondary as item (item.label)}
-    <button class="btn"><Icon name={item.icon} />{item.label}</button>
+    <button class="btn" disabled={item.gated && downloadBlocked} title={item.gated ? blockTip : ""}>
+      <Icon name={item.icon} />{item.label}
+    </button>
   {/each}
   <div class="tbsep"></div>
   <button class="btn"><Icon name="folder-open" />{hu.toolbar.open}</button>

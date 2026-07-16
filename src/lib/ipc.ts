@@ -3,10 +3,13 @@
 // és egyetlen helyen auditálható, mi éri el a natív oldalt. Új natív képességet
 // ide vezess be, típusos wrapper-függvényként.
 import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile, watch } from "@tauri-apps/plugin-fs";
 import type { StorageInfo } from "./core/domain/storage";
+import type { EnvironmentReport } from "./core/environment/types";
+import type { ToolchainSettings } from "./core/domain/settings";
 
 /** Egy exportált backup ZIP tartalmi manifestje (validáláshoz, kicsomagolás előtt). */
 export type BackupManifest = {
@@ -92,6 +95,36 @@ export function readBackupManifest(src: string): Promise<BackupManifest> {
 /** A backup importálása (előbb menti az aktuális állapotot, majd kicsomagol). */
 export function importBackup(src: string): Promise<void> {
   return invoke<void>("import_backup", { src });
+}
+
+// — Környezetellenőrzés és folyamatkezelés —
+
+/** A letöltési környezet felderítése (toolok, verziók, jogosultságok). */
+export function checkEnvironment(toolchain: ToolchainSettings): Promise<EnvironmentReport> {
+  return invoke<EnvironmentReport>("check_environment", { toolchain });
+}
+
+/** Tesztfolyamat indítása (streamel + megszakítható); visszaadja a folyamat azonosítóját. */
+export function runSelfTest(): Promise<number> {
+  return invoke<number>("run_self_test");
+}
+
+/** Egy futó folyamat megszakítása azonosító alapján. */
+export function cancelProcess(id: number): Promise<void> {
+  return invoke<void>("cancel_process", { id });
+}
+
+export type ProcessOutput = { id: number; stream: string; line: string };
+export type ProcessExit = { id: number; code: number | null; success: boolean };
+
+/** Feliratkozás a folyamatok soronkénti kimenetére. A visszatérő fv. leiratkozik. */
+export function onProcessOutput(cb: (e: ProcessOutput) => void): Promise<() => void> {
+  return listen<ProcessOutput>("process-output", (e) => cb(e.payload));
+}
+
+/** Feliratkozás a folyamatok kilépésére (kód + siker). A visszatérő fv. leiratkozik. */
+export function onProcessExit(cb: (e: ProcessExit) => void): Promise<() => void> {
+  return listen<ProcessExit>("process-exit", (e) => cb(e.payload));
 }
 
 // — Fájl-dialógusok / szövegfájlok —

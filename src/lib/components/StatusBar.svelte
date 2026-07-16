@@ -3,6 +3,19 @@
   import { hu } from "$lib/core/text/hu";
   import { storage } from "$lib/state/storage.svelte";
   import { config } from "$lib/state/config.svelte";
+  import { environment } from "$lib/state/environment.svelte";
+  import { ui } from "$lib/state/ui.svelte";
+
+  const envLabel = $derived(
+    environment.phase === "checking"
+      ? hu.env.checkingShort
+      : environment.canDownload
+        ? hu.statusBar.envOk
+        : "yt-dlp környezet: Hiányzó komponens",
+  );
+  const envClass = $derived(
+    environment.phase === "checking" ? "" : environment.canDownload ? "ok" : "warn",
+  );
 
   // Az env-állapot, sebesség és szabad lemezterület valós adata a 3. szakaszban
   // kerül be. A tárolási mód már most valós (Rust get_storage_info) és kattintható.
@@ -16,7 +29,9 @@
 </script>
 
 <footer class="sbar">
-  <span class="sbi ok"><Icon name="shield-check" size={14} />{hu.statusBar.envOk}</span>
+  <button class="sbi clickable {envClass}" onclick={() => ui.setView("environment")}>
+    <Icon name={environment.phase === "checking" ? "loader" : "shield-check"} size={14} spin={environment.phase === "checking"} />{envLabel}
+  </button>
   <span class="sbi"><Icon name="download" size={14} />{hu.statusBar.activeDownloads}: 0</span>
   <span class="sbi"><Icon name="list" size={14} />{hu.statusBar.queued}: 0</span>
   <span class="sbi"><Icon name="gauge" size={14} />{hu.statusBar.speed}: —</span>

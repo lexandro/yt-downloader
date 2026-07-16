@@ -5,11 +5,14 @@
   import Sidebar from "./Sidebar.svelte";
   import StatusBar from "./StatusBar.svelte";
   import PlaceholderView from "./PlaceholderView.svelte";
+  import Icon from "./Icon.svelte";
   import LibraryView from "$lib/features/library/LibraryView.svelte";
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
+  import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
   import { hu } from "$lib/core/text/hu";
   import { ui } from "$lib/state/ui.svelte";
+  import { environment } from "$lib/state/environment.svelte";
 
   // A nem-könyvtár nézetek placeholderei (a tartalmuk a jelzett szakaszban készül).
   const PLACEHOLDERS = {
@@ -17,8 +20,7 @@
     errors: { icon: "triangle-alert", title: hu.sidebar.navErrors, phase: "6. szakasz" },
     profiles: { icon: "layers", title: hu.sidebar.navProfiles, phase: "7. szakasz" },
     log: { icon: "scroll-text", title: hu.sidebar.navLog, phase: "6. szakasz" },
-    environment: { icon: "shield-check", title: "Környezeti állapot", phase: "3. szakasz" },
-    settings: { icon: "settings", title: hu.toolbar.settings, phase: "2. szakasz" },
+    settings: { icon: "settings", title: hu.toolbar.settings, phase: "6. szakasz" },
   } as const;
 </script>
 
@@ -26,10 +28,18 @@
   <Titlebar />
   <Menubar />
   <Toolbar />
+  {#if environment.phase === "checking"}
+    <div class="envbar">
+      <Icon name="loader" size={16} spin />
+      {hu.env.checking}
+    </div>
+  {/if}
   <div class="body">
     <Sidebar />
     {#if ui.view === "library"}
       <LibraryView />
+    {:else if ui.view === "environment"}
+      <EnvironmentView />
     {:else}
       {@const p = PLACEHOLDERS[ui.view]}
       <PlaceholderView icon={p.icon} title={p.title} phase={p.phase} />
@@ -55,5 +65,16 @@
     flex: 1;
     display: flex;
     min-height: 0;
+  }
+  .envbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    font-size: 13px;
+    background: color-mix(in srgb, var(--color-dl) 12%, transparent);
+    color: var(--color-dl-text);
+    border-bottom: 1px solid var(--color-divider);
   }
 </style>

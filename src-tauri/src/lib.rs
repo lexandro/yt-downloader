@@ -1,6 +1,8 @@
 mod backup;
 mod data_fs;
+mod process;
 mod storage;
+mod tools;
 
 use tauri::AppHandle;
 use tauri_plugin_opener::OpenerExt;
@@ -44,10 +46,11 @@ pub fn run() {
         }));
     }
 
-    builder
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .manage(process::ProcessRegistry::default())
         .invoke_handler(tauri::generate_handler![
             get_storage_info,
             open_data_dir,
@@ -58,8 +61,18 @@ pub fn run() {
             data_fs::write_source_list,
             backup::export_backup,
             backup::read_backup_manifest,
-            backup::import_backup
+            backup::import_backup,
+            tools::check_environment,
+            process::cancel_process,
+            process::run_self_test
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    // Kilépéskor minden futó gyerekfolyamat leáll — nincs árva yt-dlp/ffmpeg.
+    app.run(|app_handle, event| {
+        if let tauri::RunEvent::ExitRequested { .. } = event {
+            process::kill_all(app_handle);
+        }
+    });
 }

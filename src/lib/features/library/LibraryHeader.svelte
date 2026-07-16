@@ -2,9 +2,13 @@
   import Icon from "$lib/components/Icon.svelte";
   import { hu, libraryStatusLabel } from "$lib/core/text/hu";
   import { openPath } from "$lib/ipc";
+  import { environment } from "$lib/state/environment.svelte";
   import type { Library } from "$lib/core/domain/library";
 
   let { library }: { library: Library } = $props();
+
+  const downloadBlocked = $derived(!environment.canDownload);
+  const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
 
   function openInExplorer(): void {
     if (library.targetFolder) void openPath(library.targetFolder).catch(() => {});
@@ -59,9 +63,13 @@
   </div>
 
   <div class="lh-acts">
-    <button class="btn prim sm"><Icon name="refresh-cw" />{hu.libraryHeader.refresh}</button>
+    <button class="btn prim sm" disabled={downloadBlocked} title={blockTip}>
+      <Icon name="refresh-cw" />{hu.libraryHeader.refresh}
+    </button>
     {#if library.newCount > 0}
-      <button class="btn outline sm"><Icon name="download" />{hu.libraryHeader.downloadNew}</button>
+      <button class="btn outline sm" disabled={downloadBlocked} title={blockTip}>
+        <Icon name="download" />{hu.libraryHeader.downloadNew}
+      </button>
     {/if}
     <button class="btn outline sm" onclick={openInExplorer}>
       <Icon name="folder-open" />{hu.libraryHeader.openInExplorer}

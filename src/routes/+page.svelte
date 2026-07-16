@@ -4,6 +4,7 @@
   import { storage } from "$lib/state/storage.svelte";
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
+  import { environment } from "$lib/state/environment.svelte";
 
   onMount(() => {
     void (async () => {
@@ -12,6 +13,8 @@
       await config.init();
       libraries.ensureSelection();
       if (storage.info?.dataDir) void config.startWatching(storage.info.dataDir);
+      // A letöltési környezet ellenőrzése — nem blokkoló, a UI közben használható.
+      void environment.check();
     })();
 
     return () => config.stopWatching();
