@@ -15,8 +15,24 @@
   let urls = $state<string[]>([]);
   let draft = $state("");
   let busy = $state(false);
+  let skippedNote = $state("");
 
   const duplicates = $derived(new Set(findDuplicateUrls(urls)));
+
+  /** Új URL-ek szűrése a már meglévők és egymás ellen (dedup, felhasználói jelzéssel). */
+  function dedupeAgainstExisting(candidates: string[]): { added: string[]; skipped: number } {
+    const seen = new Set(urls);
+    const added: string[] = [];
+    let skipped = 0;
+    for (const u of candidates) {
+      if (seen.has(u)) skipped++;
+      else {
+        seen.add(u);
+        added.push(u);
+      }
+    }
+    return { added, skipped };
+  }
 
   // A forrásfájl betöltése EGYSZER, megnyitáskor. Csak akkor írjuk felül a listát, ha
   // a felhasználó közben még nem adott hozzá URL-t (késve beérkező betöltés elleni védelem).
@@ -33,8 +49,9 @@
   });
 
   function addDraft(): void {
-    const added = normalizePaste(draft);
+    const { added, skipped } = dedupeAgainstExisting(normalizePaste(draft));
     if (added.length > 0) urls = [...urls, ...added];
+    skippedNote = skipped > 0 ? `${skipped} már szereplő URL kihagyva.` : "";
     draft = "";
   }
 
@@ -54,9 +71,9 @@
     if (busy) return;
     busy = true;
     try {
-      // A még be nem illesztett piszkozatot is beolvasztjuk, hogy a „paste → Mentés"
-      // (a Hozzáadás kihagyásával) se vesszen el.
-      const finalUrls = [...urls, ...normalizePaste(draft)];
+      // A még be nem illesztett piszkozatot is beolvasztjuk (dedupolva), hogy a
+      // „paste → Mentés" (a Hozzáadás kihagyásával) se vesszen el.
+      const finalUrls = [...urls, ...dedupeAgainstExisting(normalizePaste(draft)).added];
       await writeSourceList(libId, serializeUrlList(urlsToLines(finalUrls)));
       if (library) await downloads.loadLibrary(library, true);
       ui.urlEditorLib = null;
@@ -86,6 +103,9 @@
     </button>
   </div>
 
+  {#if skippedNote}
+    <div class="warn"><Icon name="triangle-alert" size={14} />{skippedNote}</div>
+  {/if}
   {#if duplicates.size > 0}
     <div class="warn"><Icon name="triangle-alert" size={14} />{duplicates.size} duplikált URL a listában.</div>
   {/if}

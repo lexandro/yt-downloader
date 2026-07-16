@@ -88,6 +88,15 @@ pub fn fetch_metadata(
             });
         }
     }
+
+    // Ha egyetlen elemet sem kaptunk, a stderr hordozza a valódi hibát (nem streamelt).
+    if items.is_empty() {
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        let msg = stderr.trim();
+        if !msg.is_empty() {
+            return Err(msg.lines().take(5).collect::<Vec<_>>().join(" | "));
+        }
+    }
     Ok(items)
 }
 

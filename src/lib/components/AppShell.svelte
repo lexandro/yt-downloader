@@ -11,6 +11,7 @@
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
   import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
+  import LogView from "$lib/features/log/LogView.svelte";
   import { hu } from "$lib/core/text/hu";
   import { ui } from "$lib/state/ui.svelte";
   import { environment } from "$lib/state/environment.svelte";
@@ -20,7 +21,6 @@
     history: { icon: "history", title: hu.sidebar.navHistory, phase: "9. szakasz" },
     errors: { icon: "triangle-alert", title: hu.sidebar.navErrors, phase: "6. szakasz" },
     profiles: { icon: "layers", title: hu.sidebar.navProfiles, phase: "7. szakasz" },
-    log: { icon: "scroll-text", title: hu.sidebar.navLog, phase: "6. szakasz" },
     settings: { icon: "settings", title: hu.toolbar.settings, phase: "6. szakasz" },
   } as const;
 </script>
@@ -41,6 +41,8 @@
       <LibraryView />
     {:else if ui.view === "environment"}
       <EnvironmentView />
+    {:else if ui.view === "log"}
+      <LogView />
     {:else}
       {@const p = PLACEHOLDERS[ui.view]}
       <PlaceholderView icon={p.icon} title={p.title} phase={p.phase} />

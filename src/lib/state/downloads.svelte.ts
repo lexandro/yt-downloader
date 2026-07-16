@@ -13,6 +13,7 @@ import { applyProgressEvent, nextQueuedIndex, enqueueAll, retryFailed } from "..
 import { formatDuration } from "../core/format/duration";
 import { toAppError } from "../core/errors/app-error";
 import { config } from "./config.svelte";
+import { log } from "./log.svelte";
 import {
   readSourceList,
   fetchMetadata,
@@ -92,8 +93,12 @@ class DownloadsStore {
           ? { ...it, title: m.title, videoId: m.id, duration: formatDuration(m.durationSeconds) }
           : it;
       });
-    } catch {
-      // offline / nincs yt-dlp — a lista nyers URL-ekkel marad
+      if (metas.length === 0) {
+        log.add("app", "warn", "A metaadat-lekérés nem adott eredményt (ellenőrizd a yt-dlp-t és az URL-eket).");
+      }
+    } catch (e) {
+      // offline / nincs yt-dlp / hibás URL — a valódi ok a naplóba kerül.
+      log.add("app", "error", `Metaadat-lekérés hiba: ${toAppError(e).technicalDetails ?? toAppError(e).message}`);
     }
   }
 
@@ -128,8 +133,9 @@ class DownloadsStore {
       this.#finishRun();
       return;
     }
-    const order = this.itemsFor(libId)[idx].order;
-    const url = this.itemsFor(libId)[idx].url;
+    const item = this.itemsFor(libId)[idx];
+    const order = item.order;
+    const url = item.url;
     this.activeLib = libId;
     this.#activeOrder = order;
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
@@ -144,9 +150,12 @@ class DownloadsStore {
         index: settings.numberingStart + idx,
         url,
       });
+      log.add("app", "info", `Letöltés indítása: ${item.title}`);
       this.#activeId = await runYtdlp(config.config.toolchain, args);
     } catch (e) {
-      this.#update(libId, order, { state: "failed", error: toAppError(e).message });
+      const err = toAppError(e);
+      this.#update(libId, order, { state: "failed", error: err.message });
+      log.add("app", "error", `Nem sikerült elindítani: ${item.title} — ${err.technicalDetails ?? err.message}`);
       this.#activeId = null;
       void this.#processNext(libId);
     }
@@ -171,11 +180,11 @@ class DownloadsStore {
           this.#update(libId, order, { state: "cancelled" });
         } else if (e.success) {
           this.#update(libId, order, { state: "completed", progress: 100 });
+          log.add("app", "info", `Kész: ${item.title}`);
         } else {
-          this.#update(libId, order, {
-            state: "failed",
-            error: item.error ?? "A letöltés hibával lépett ki",
-          });
+          const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
+          this.#update(libId, order, { state: "failed", error: err });
+          log.add("app", "error", `Hiba: ${item.title} — ${err}`);
         }
       }
     }

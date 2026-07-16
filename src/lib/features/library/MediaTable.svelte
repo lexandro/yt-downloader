@@ -1,6 +1,7 @@
 <script lang="ts">
   import { downloadStateLabel } from "$lib/core/text/hu";
   import { formatBytes } from "$lib/core/format/bytes";
+  import { ui } from "$lib/state/ui.svelte";
   import type { MediaItem, DownloadState } from "$lib/core/domain/media";
 
   let { items }: { items: MediaItem[] } = $props();
@@ -46,9 +47,17 @@
       <tr>
         <td class="cnum">{String(item.order).padStart(2, "0")}</td>
         <td>
-          <span class="st {STATE_CLASS[item.state]}"
-            ><span class="dot"></span>{downloadStateLabel(item.state)}</span
-          >
+          {#if item.state === "failed"}
+            <button
+              class="st err as-btn"
+              title={item.error}
+              onclick={() => ui.setView("log")}
+            ><span class="dot"></span>{downloadStateLabel(item.state)}</button>
+          {:else}
+            <span class="st {STATE_CLASS[item.state]}"
+              ><span class="dot"></span>{downloadStateLabel(item.state)}</span
+            >
+          {/if}
         </td>
         <td class="ctitle" title={item.title}>{item.title}</td>
         <td class="cdim">{item.duration ?? "—"}</td>
@@ -120,6 +129,14 @@
     color: var(--color-neutral-600);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
+  .as-btn {
+    background: transparent;
+    border: 0;
+    cursor: pointer;
+    font: inherit;
+    padding: 0;
+    text-decoration: underline dotted;
   }
   .rowprog {
     display: flex;

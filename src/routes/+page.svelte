@@ -6,10 +6,12 @@
   import { libraries } from "$lib/state/libraries.svelte";
   import { environment } from "$lib/state/environment.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { log } from "$lib/state/log.svelte";
 
   onMount(() => {
-    // Feliratkozás a folyamat-eventekre (letöltési progress) — egyszer.
+    // Feliratkozás a folyamat-eventekre (letöltési progress + napló) — egyszer.
     void downloads.initEvents();
+    void log.initEvents();
 
     void (async () => {
       // A tárolási mód/adatkönyvtár feloldása, majd config betöltés + fájlfigyelés.
