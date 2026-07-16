@@ -90,6 +90,7 @@ export const hu = {
     groupPermissions: "Jogosultságok és mappák",
     found: "Rendben",
     missing: "Hiányzik",
+    optionalMissing: "Opcionális — nincs telepítve",
     dataDirWritable: "Adatkönyvtár írható",
     dataDirNotWritable: "Az adatkönyvtár nem írható",
     pythonModule: "Python-modulként",

@@ -45,7 +45,8 @@
   }
 
   function statusIcon(t: ToolInfo): string {
-    return t.found ? "check" : "triangle-alert";
+    if (t.found) return "check";
+    return t.required ? "triangle-alert" : "minus";
   }
 </script>
 
@@ -75,8 +76,10 @@
             <span class="estatus">
               {#if t.found}
                 {hu.env.found}{#if t.mode === "python-module"} · {hu.env.pythonModule}{/if}
-              {:else}
+              {:else if t.required}
                 {hu.env.missing}
+              {:else}
+                {hu.env.optionalMissing}
               {/if}
             </span>
             <span class="ever mono">{t.version ?? "—"}</span>
