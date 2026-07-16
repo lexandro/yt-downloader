@@ -1,3 +1,23 @@
+mod storage;
+
+use tauri::AppHandle;
+use tauri_plugin_opener::OpenerExt;
+
+/// Az aktuális tárolási mód és a feloldott adatkönyvtár lekérése.
+#[tauri::command]
+fn get_storage_info(app: AppHandle) -> Result<storage::StorageInfo, String> {
+    storage::resolve(&app)
+}
+
+/// Az adatkönyvtár megnyitása a Windows Fájlkezelőben.
+#[tauri::command]
+fn open_data_dir(app: AppHandle) -> Result<(), String> {
+    let info = storage::resolve(&app)?;
+    app.opener()
+        .open_path(info.data_dir, None::<&str>)
+        .map_err(|e| format!("Nem sikerült megnyitni az adatkönyvtárat: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -16,6 +36,8 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
+        .plugin(tauri_plugin_opener::init())
+        .invoke_handler(tauri::generate_handler![get_storage_info, open_data_dir])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

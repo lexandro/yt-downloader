@@ -1,0 +1,41 @@
+// Globális UI-állapot: aktív nézet, hatókör, sidebar-szűrő, részletező panel, keresés.
+// Explicit és típusos; nincs szétszórt mutable globális state.
+
+export type AppView =
+  | "library"
+  | "history"
+  | "errors"
+  | "profiles"
+  | "log"
+  | "environment"
+  | "settings";
+
+export type Scope = "current" | "selected" | "all";
+
+export type SidebarFilter = "all" | "new" | "running" | "error";
+
+class UiState {
+  view = $state<AppView>("library");
+  scope = $state<Scope>("current");
+  sidebarFilter = $state<SidebarFilter>("all");
+  detailOpen = $state(false);
+  search = $state("");
+
+  setView(view: AppView): void {
+    this.view = view;
+  }
+
+  setScope(scope: Scope): void {
+    this.scope = scope;
+  }
+
+  setSidebarFilter(filter: SidebarFilter): void {
+    this.sidebarFilter = filter;
+  }
+
+  toggleDetail(): void {
+    this.detailOpen = !this.detailOpen;
+  }
+}
+
+export const ui = new UiState();

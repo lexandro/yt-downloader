@@ -1,0 +1,73 @@
+<script lang="ts">
+  import Icon from "./Icon.svelte";
+  import { hu } from "$lib/core/text/hu";
+  import { storage } from "$lib/state/storage.svelte";
+
+  // Az env-állapot, sebesség és szabad lemezterület valós adata a 3. szakaszban
+  // kerül be. A tárolási mód már most valós (Rust get_storage_info) és kattintható.
+  const storageLabel = $derived(
+    storage.info?.mode === "portable"
+      ? hu.storage.portable
+      : storage.info?.mode === "installed"
+        ? hu.storage.installed
+        : "—",
+  );
+</script>
+
+<footer class="sbar">
+  <span class="sbi ok"><Icon name="shield-check" size={14} />{hu.statusBar.envOk}</span>
+  <span class="sbi"><Icon name="download" size={14} />{hu.statusBar.activeDownloads}: 0</span>
+  <span class="sbi"><Icon name="list" size={14} />{hu.statusBar.queued}: 0</span>
+  <span class="sbi"><Icon name="gauge" size={14} />{hu.statusBar.speed}: —</span>
+  <button
+    class="sbi push clickable"
+    title={storage.info?.dataDir ?? hu.storage.openDataDir}
+    onclick={() => storage.openDir()}
+  >
+    <Icon name="hard-drive" size={14} />{storageLabel}
+  </button>
+  <span class="sbi"><Icon name="clock" size={14} />{hu.statusBar.lastRefresh}: —</span>
+</footer>
+
+<style>
+  .sbar {
+    height: 32px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    background: var(--color-surface);
+    border-top: 1px solid var(--color-divider);
+    font-size: 12px;
+    color: var(--color-neutral-700);
+  }
+  .sbi {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px;
+    height: 100%;
+    border-right: 1px solid var(--color-divider);
+    background: transparent;
+    border-top: 0;
+    border-bottom: 0;
+    border-left: 0;
+    color: inherit;
+    font: inherit;
+  }
+  .sbi:last-child {
+    border-right: 0;
+  }
+  .sbi.push {
+    margin-left: auto;
+  }
+  .sbi.ok {
+    color: var(--color-ok-text);
+  }
+  .clickable {
+    cursor: pointer;
+  }
+  .clickable:hover {
+    background: color-mix(in srgb, var(--color-text) 6%, transparent);
+  }
+</style>

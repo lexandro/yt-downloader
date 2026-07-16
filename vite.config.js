@@ -6,10 +6,14 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [sveltekit()],
 
-  // a pure-core tesztek környezet-függetlenek; komponens-tesztekhez később
-  // jsdom + @testing-library/svelte vehető fel
+  // Vitest alatt a Svelte böngésző-buildjét oldjuk fel, hogy a komponensek
+  // jsdom-ban mountolhatók legyenek (a pure-core teszteknek is jó).
+  resolve: process.env.VITEST ? { conditions: ["browser"] } : undefined,
+
   test: {
-    environment: "node",
+    // jsdom a komponensteszthez; a pure-logika teszteket nem érdekli a környezet.
+    environment: "jsdom",
+    setupFiles: ["./vitest-setup.ts"],
   },
 
   // Tauri-fejlesztéshez szabott Vite-opciók:

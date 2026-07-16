@@ -1,0 +1,110 @@
+// Centralizált magyar UI-szövegréteg. A komponensek innen olvassák a feliratokat,
+// hogy a szövegek ne legyenek szétszórva hardcode-olva és később lokalizálhatók legyenek.
+
+import type { DownloadState } from "../domain/media";
+import type { LibraryStatus } from "../domain/library";
+
+export const hu = {
+  appName: "yt-dlp Könyvtárkezelő",
+
+  menu: {
+    file: "Fájl",
+    library: "Könyvtár",
+    download: "Letöltés",
+    view: "Nézet",
+    tools: "Eszközök",
+    help: "Súgó",
+  },
+
+  toolbar: {
+    refreshAndDownload: "Frissítés és új elemek letöltése",
+    newLibrary: "Új könyvtár",
+    addUrl: "URL hozzáadása",
+    findNew: "Új elemek keresése",
+    startDownload: "Letöltés indítása",
+    pause: "Szüneteltetés",
+    open: "Megnyitás",
+    settings: "Beállítások",
+  },
+
+  scope: {
+    current: "Aktuális",
+    selected: "Kijelölt",
+    all: "Összes",
+  },
+
+  sidebar: {
+    searchPlaceholder: "Könyvtár keresése…",
+    filterAll: "Mind",
+    filterNew: "Új",
+    filterRunning: "Folyamatban",
+    filterError: "Hiba",
+    groupPinned: "Rögzítve",
+    groupLibraries: "Könyvtárak",
+    navAllDownloads: "Összes letöltés",
+    navHistory: "Előzmények",
+    navErrors: "Hibák",
+    navProfiles: "Profilok",
+    navLog: "Napló",
+  },
+
+  libraryHeader: {
+    refresh: "Frissítés",
+    downloadNew: "Új elemek letöltése",
+    downloadMissing: "Összes hiányzó letöltése",
+    openInExplorer: "Megnyitás a Fájlkezelőben",
+    settings: "Beállítások",
+    sourceUrlList: "URL-lista",
+    sourcePlaylist: "YouTube-playlist",
+    profile: "Profil",
+    target: "Célmappa",
+    lastCheck: "Frissítve",
+    newItems: "Új elem",
+  },
+
+  statusBar: {
+    envOk: "yt-dlp környezet: Rendben",
+    envChecking: "Környezet ellenőrzése…",
+    activeDownloads: "Aktív letöltések",
+    queued: "Várakozik",
+    speed: "Sebesség",
+    freeSpace: "Szabad hely",
+    lastRefresh: "Utolsó frissítés",
+  },
+
+  storage: {
+    portable: "Hordozható mód",
+    installed: "Telepített mód",
+    openDataDir: "Adatkönyvtár megnyitása",
+    notWritable: "Az adatkönyvtár nem írható",
+  },
+} as const;
+
+const LIBRARY_STATUS_LABELS: Record<LibraryStatus, string> = {
+  "up-to-date": "Naprakész",
+  "new-items": "Új elem",
+  running: "Folyamatban",
+  error: "Hiba",
+  "check-needed": "Ellenőrzés szükséges",
+};
+
+export function libraryStatusLabel(status: LibraryStatus): string {
+  return LIBRARY_STATUS_LABELS[status];
+}
+
+const DOWNLOAD_STATE_LABELS: Record<DownloadState, string> = {
+  pending: "Várakozik",
+  resolving: "Információ lekérése",
+  queued: "Várólistán",
+  downloading: "Letöltés",
+  postProcessing: "Hang és kép egyesítése",
+  writingMetadata: "Metaadatok írása",
+  completed: "Elkészült",
+  skipped: "Kihagyva",
+  failed: "Hiba",
+  cancelled: "Megszakítva",
+};
+
+export function downloadStateLabel(state: DownloadState): string {
+  return DOWNLOAD_STATE_LABELS[state];
+}
