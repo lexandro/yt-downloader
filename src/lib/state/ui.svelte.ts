@@ -14,12 +14,17 @@ export type Scope = "current" | "selected" | "all";
 
 export type SidebarFilter = "all" | "new" | "running" | "error";
 
+/** Könyvtár-kontextusmenü állapota (jobb kattintás egy könyvtársoron). */
+export type LibContextMenu = { x: number; y: number; libId: string };
+
 class UiState {
   view = $state<AppView>("library");
   scope = $state<Scope>("current");
   sidebarFilter = $state<SidebarFilter>("all");
   detailOpen = $state(false);
   search = $state("");
+  newLibraryOpen = $state(false);
+  libMenu = $state<LibContextMenu | null>(null);
 
   setView(view: AppView): void {
     this.view = view;

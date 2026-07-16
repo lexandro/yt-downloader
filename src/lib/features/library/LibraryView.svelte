@@ -3,6 +3,7 @@
   import LibraryHeader from "./LibraryHeader.svelte";
   import MediaTable from "./MediaTable.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
+  import { ui } from "$lib/state/ui.svelte";
 
   const library = $derived(libraries.selected);
   const items = $derived(libraries.selectedItems);
@@ -33,7 +34,10 @@
   {:else}
     <div class="empty tall">
       <Icon name="folder-plus" size={40} />
-      <p>Válassz könyvtárat a bal oldali listából, vagy hozz létre újat.</p>
+      <p>Még nincs könyvtár. Hozd létre az elsőt egy forrással és célmappával.</p>
+      <button class="btn prim sm" onclick={() => (ui.newLibraryOpen = true)}>
+        <Icon name="folder-plus" />Új könyvtár
+      </button>
     </div>
   {/if}
 </div>

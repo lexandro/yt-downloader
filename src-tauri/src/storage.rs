@@ -59,8 +59,8 @@ fn is_writable(dir: &Path) -> bool {
     }
 }
 
-/// A tényleges tárolási állapot feloldása az AppHandle és az env alapján.
-pub fn resolve(app: &AppHandle) -> Result<StorageInfo, String> {
+/// A tárolási mód és az adatkönyvtár feloldása az AppHandle és az env alapján.
+fn resolve_mode_and_dir(app: &AppHandle) -> Result<(StorageMode, PathBuf), String> {
     let exe_dir = std::env::current_exe()
         .ok()
         .and_then(|p| p.parent().map(Path::to_path_buf))
@@ -75,15 +75,25 @@ pub fn resolve(app: &AppHandle) -> Result<StorageInfo, String> {
         .app_data_dir()
         .map_err(|e| format!("Nem sikerült feloldani az app-data könyvtárat: {e}"))?;
 
-    let data_dir = data_dir_for(mode, &exe_dir, &installed_dir);
-    // A könyvtár létrehozása, hogy az írhatóság-próba és a megnyitás értelmes legyen.
-    fs::create_dir_all(&data_dir)
-        .map_err(|e| format!("Nem sikerült létrehozni az adatkönyvtárat: {e}"))?;
+    Ok((mode, data_dir_for(mode, &exe_dir, &installed_dir)))
+}
 
+/// A feloldott, létező adatkönyvtár (létrehozza, ha hiányzik). A fájlműveletek ezt használják.
+pub fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
+    let (_, dir) = resolve_mode_and_dir(app)?;
+    fs::create_dir_all(&dir)
+        .map_err(|e| format!("Nem sikerült létrehozni az adatkönyvtárat: {e}"))?;
+    Ok(dir)
+}
+
+/// A tényleges tárolási állapot (mód, út, írhatóság) a frontend számára.
+pub fn resolve(app: &AppHandle) -> Result<StorageInfo, String> {
+    let (mode, _) = resolve_mode_and_dir(app)?;
+    let dir = data_dir(app)?;
     Ok(StorageInfo {
         mode: mode.as_str().to_string(),
-        data_dir: data_dir.to_string_lossy().to_string(),
-        writable: is_writable(&data_dir),
+        data_dir: dir.to_string_lossy().to_string(),
+        writable: is_writable(&dir),
     })
 }
 

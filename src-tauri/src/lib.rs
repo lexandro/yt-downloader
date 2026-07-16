@@ -1,3 +1,4 @@
+mod data_fs;
 mod storage;
 
 use tauri::AppHandle;
@@ -16,6 +17,15 @@ fn open_data_dir(app: AppHandle) -> Result<(), String> {
     app.opener()
         .open_path(info.data_dir, None::<&str>)
         .map_err(|e| format!("Nem sikerült megnyitni az adatkönyvtárat: {e}"))
+}
+
+/// Tetszőleges helyi mappa vagy fájl megnyitása a rendszer alapértelmezett kezelőjével
+/// (pl. könyvtár célmappája a Fájlkezelőben). Nem shell-hívás — az OS opener nyitja.
+#[tauri::command]
+fn open_path(app: AppHandle, path: String) -> Result<(), String> {
+    app.opener()
+        .open_path(path, None::<&str>)
+        .map_err(|e| format!("Nem sikerült megnyitni: {e}"))
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -37,7 +47,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![get_storage_info, open_data_dir])
+        .invoke_handler(tauri::generate_handler![
+            get_storage_info,
+            open_data_dir,
+            open_path,
+            data_fs::read_config,
+            data_fs::write_config,
+            data_fs::read_source_list,
+            data_fs::write_source_list
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

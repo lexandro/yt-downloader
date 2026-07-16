@@ -44,6 +44,11 @@
     libraries.select(id);
     ui.setView("library");
   }
+
+  function openMenu(e: MouseEvent, id: string): void {
+    e.preventDefault();
+    ui.libMenu = { x: e.clientX, y: e.clientY, libId: id };
+  }
 </script>
 
 <aside class="side">
@@ -52,7 +57,9 @@
       <Icon name="search" size={14} />
       <input placeholder={hu.sidebar.searchPlaceholder} bind:value={ui.search} />
     </div>
-    <button class="btn outline sm start"><Icon name="folder-plus" />{hu.toolbar.newLibrary}</button>
+    <button class="btn outline sm start" onclick={() => (ui.newLibraryOpen = true)}>
+      <Icon name="folder-plus" />{hu.toolbar.newLibrary}
+    </button>
     <div class="filters">
       {#each filters as f (f.value)}
         <button
@@ -71,6 +78,7 @@
         class="librow"
         class:on={libraries.selectedId === lib.id && ui.view === "library"}
         onclick={() => selectLibrary(lib.id)}
+        oncontextmenu={(e) => openMenu(e, lib.id)}
       >
         <span class="lib-ic"><Icon name={lib.icon} size={18} /></span>
         <span class="lib-tx">

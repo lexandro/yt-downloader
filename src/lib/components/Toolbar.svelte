@@ -11,8 +11,8 @@
     { value: "all", label: hu.scope.all },
   ];
 
+  // A többi művelet bekötése a 3–4. szakaszban (letöltés/keresés).
   const secondary = [
-    { icon: "folder-plus", label: hu.toolbar.newLibrary },
     { icon: "link", label: hu.toolbar.addUrl },
     { icon: "search", label: hu.toolbar.findNew },
     { icon: "download", label: hu.toolbar.startDownload },
@@ -25,6 +25,9 @@
     <Icon name="refresh-cw" />{hu.toolbar.refreshAndDownload}
   </button>
   <div class="tbsep"></div>
+  <button class="btn" onclick={() => (ui.newLibraryOpen = true)}>
+    <Icon name="folder-plus" />{hu.toolbar.newLibrary}
+  </button>
   {#each secondary as item (item.label)}
     <button class="btn"><Icon name={item.icon} />{item.label}</button>
   {/each}

@@ -1,9 +1,14 @@
 <script lang="ts">
   import Icon from "$lib/components/Icon.svelte";
   import { hu, libraryStatusLabel } from "$lib/core/text/hu";
+  import { openPath } from "$lib/ipc";
   import type { Library } from "$lib/core/domain/library";
 
   let { library }: { library: Library } = $props();
+
+  function openInExplorer(): void {
+    if (library.targetFolder) void openPath(library.targetFolder).catch(() => {});
+  }
 
   const chipClass = $derived(
     library.status === "up-to-date"
@@ -58,7 +63,9 @@
     {#if library.newCount > 0}
       <button class="btn outline sm"><Icon name="download" />{hu.libraryHeader.downloadNew}</button>
     {/if}
-    <button class="btn outline sm"><Icon name="folder-open" />{hu.libraryHeader.openInExplorer}</button>
+    <button class="btn outline sm" onclick={openInExplorer}>
+      <Icon name="folder-open" />{hu.libraryHeader.openInExplorer}
+    </button>
     <button class="btn outline sm"><Icon name="settings" />{hu.libraryHeader.settings}</button>
   </div>
 </div>

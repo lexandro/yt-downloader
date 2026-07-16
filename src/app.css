@@ -305,6 +305,68 @@ h6 {
   background: var(--color-accent-800);
 }
 
+/* — űrlapmezők — */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.field > label {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--color-text) 70%, transparent);
+}
+.field .hint {
+  font-size: 12px;
+  color: var(--color-neutral-600);
+}
+.input {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-text);
+  caret-color: var(--color-accent);
+  background: var(--color-surface);
+  border: 1px solid var(--color-divider);
+}
+.input:hover {
+  border-color: color-mix(in srgb, var(--color-text) 45%, transparent);
+}
+.input:focus-visible {
+  border-color: var(--color-accent);
+  outline-offset: 0;
+}
+select.input {
+  appearance: none;
+  cursor: pointer;
+}
+
+/* — szegmentált választó — */
+.seg {
+  display: inline-flex;
+  border: 1px solid var(--color-divider);
+}
+.seg-opt {
+  padding: 8px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--color-neutral-700);
+  background: transparent;
+  border: 0;
+  border-left: 1px solid var(--color-divider);
+  font-family: var(--font-heading);
+  font-weight: 600;
+}
+.seg-opt:first-child {
+  border-left: 0;
+}
+.seg-opt.on {
+  background: var(--color-accent);
+  color: #fff;
+}
+
 /* — badge (könyvtár új-elem jelölő) — */
 .badge {
   flex: none;

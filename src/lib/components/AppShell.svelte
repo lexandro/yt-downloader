@@ -6,6 +6,8 @@
   import StatusBar from "./StatusBar.svelte";
   import PlaceholderView from "./PlaceholderView.svelte";
   import LibraryView from "$lib/features/library/LibraryView.svelte";
+  import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
+  import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
   import { hu } from "$lib/core/text/hu";
   import { ui } from "$lib/state/ui.svelte";
 
@@ -34,6 +36,11 @@
     {/if}
   </div>
   <StatusBar />
+
+  {#if ui.newLibraryOpen}
+    <NewLibraryDialog />
+  {/if}
+  <LibraryContextMenu />
 </div>
 
 <style>

@@ -1,0 +1,140 @@
+// Biztonságos, atomi fájlműveletek a data könyvtáron belül. A konfiguráció
+// szemantikáját (parse/validate/migrate) a frontend TS-oldala végzi; ide már
+// ellenőrzött szöveg érkezik, ez a réteg a durabilis írásért felel.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use tauri::AppHandle;
+
+use crate::storage;
+
+/// A könyvtár-azonosító csak biztonságos karaktereket tartalmazhat — így a
+/// `sources/<id>.txt` nem törhet ki a data könyvtárból (path traversal ellen).
+pub fn validate_id(id: &str) -> Result<(), String> {
+    if id.is_empty() {
+        return Err("Üres könyvtár-azonosító".to_string());
+    }
+    if id
+        .chars()
+        .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    {
+        Ok(())
+    } else {
+        Err(format!("Érvénytelen könyvtár-azonosító: {id}"))
+    }
+}
+
+fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut s = path.as_os_str().to_owned();
+    s.push(suffix);
+    PathBuf::from(s)
+}
+
+/// Atomi írás: temp fájl → visszaolvasás-ellenőrzés → meglévő `.bak` mentése →
+/// atomi rename. Hiba esetén a meglévő fájl érintetlen marad.
+pub fn atomic_write(target: &Path, contents: &str) -> Result<(), String> {
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Könyvtár létrehozása sikertelen: {e}"))?;
+    }
+    let tmp = with_suffix(target, ".tmp");
+    fs::write(&tmp, contents).map_err(|e| format!("Ideiglenes fájl írása sikertelen: {e}"))?;
+
+    // integritás-ellenőrzés: a temp visszaolvasva egyezzen az írttal
+    let readback =
+        fs::read_to_string(&tmp).map_err(|e| format!("Ellenőrző visszaolvasás sikertelen: {e}"))?;
+    if readback != contents {
+        let _ = fs::remove_file(&tmp);
+        return Err("Integritás-ellenőrzés sikertelen az íráskor".to_string());
+    }
+
+    // a meglévő érvényes fájl mentése .bak-ba a csere előtt
+    if target.exists() {
+        let bak = with_suffix(target, ".bak");
+        fs::copy(target, &bak).map_err(|e| format!("Biztonsági mentés sikertelen: {e}"))?;
+    }
+
+    fs::rename(&tmp, target).map_err(|e| format!("Atomi csere sikertelen: {e}"))?;
+    Ok(())
+}
+
+fn read_optional(path: &Path) -> Result<Option<String>, String> {
+    if path.exists() {
+        fs::read_to_string(path)
+            .map(Some)
+            .map_err(|e| format!("Fájl olvasása sikertelen: {e}"))
+    } else {
+        Ok(None)
+    }
+}
+
+// — Tauri command-ok —
+
+#[tauri::command]
+pub fn read_config(app: AppHandle) -> Result<Option<String>, String> {
+    let dir = storage::data_dir(&app)?;
+    read_optional(&dir.join("config.toml"))
+}
+
+#[tauri::command]
+pub fn write_config(app: AppHandle, text: String) -> Result<(), String> {
+    let dir = storage::data_dir(&app)?;
+    atomic_write(&dir.join("config.toml"), &text)
+}
+
+#[tauri::command]
+pub fn read_source_list(app: AppHandle, id: String) -> Result<Option<String>, String> {
+    validate_id(&id)?;
+    let dir = storage::data_dir(&app)?;
+    read_optional(&dir.join("sources").join(format!("{id}.txt")))
+}
+
+#[tauri::command]
+pub fn write_source_list(app: AppHandle, id: String, text: String) -> Result<(), String> {
+    validate_id(&id)?;
+    let dir = storage::data_dir(&app)?;
+    atomic_write(&dir.join("sources").join(format!("{id}.txt")), &text)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(tag: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("ytdl-test-{}-{}", std::process::id(), tag));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn valid_ids_pass_and_unsafe_ids_fail() {
+        assert!(validate_id("lib-jazz_01").is_ok());
+        assert!(validate_id("").is_err());
+        assert!(validate_id("../etc").is_err());
+        assert!(validate_id("a/b").is_err());
+        assert!(validate_id("a.b").is_err());
+    }
+
+    #[test]
+    fn atomic_write_creates_file_without_backup_first_time() {
+        let dir = temp_dir("first");
+        let target = dir.join("config.toml");
+        atomic_write(&target, "v1").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "v1");
+        assert!(!with_suffix(&target, ".bak").exists());
+    }
+
+    #[test]
+    fn atomic_write_backs_up_previous_content() {
+        let dir = temp_dir("backup");
+        let target = dir.join("config.toml");
+        atomic_write(&target, "v1").unwrap();
+        atomic_write(&target, "v2").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "v2");
+        assert_eq!(
+            fs::read_to_string(with_suffix(&target, ".bak")).unwrap(),
+            "v1"
+        );
+        assert!(!with_suffix(&target, ".tmp").exists());
+    }
+}

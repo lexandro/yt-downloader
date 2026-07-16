@@ -1,25 +1,44 @@
-// Könyvtár-állapot és -kijelölés. A 2. szakaszig statikus példaadatból dolgozik;
-// a valódi config-betöltés (core/config + ipc) ott váltja le a forrást.
+// Könyvtár-kijelölés és a UI által látott Library runtime nézet. A perzisztens
+// adat a config store-ból jön; a runtime állapot (status, newCount) a 3./5. szakaszban
+// töltődik fel valós adattal — addig alapértelmezett „naprakész".
 
-import type { Library } from "../core/domain/library";
+import type { Library, LibraryConfig } from "../core/domain/library";
 import type { MediaItem } from "../core/domain/media";
-import { SAMPLE_LIBRARIES, SAMPLE_ITEMS } from "./sample-data";
+import { orderedLibraries } from "../core/library/library-ops";
+import { config } from "./config.svelte";
+
+function toRuntime(lib: LibraryConfig): Library {
+  return { ...lib, status: "up-to-date", newCount: 0 };
+}
 
 class LibraryState {
-  items = $state<Library[]>(SAMPLE_LIBRARIES);
-  selectedId = $state<string | null>(SAMPLE_LIBRARIES[0]?.id ?? null);
+  selectedId = $state<string | null>(null);
+
+  get items(): Library[] {
+    return orderedLibraries(config.config).map(toRuntime);
+  }
 
   get selected(): Library | null {
     return this.items.find((lib) => lib.id === this.selectedId) ?? null;
   }
 
   get selectedItems(): MediaItem[] {
-    if (!this.selectedId) return [];
-    return SAMPLE_ITEMS[this.selectedId] ?? [];
+    // A valós médiatételek a 4. szakaszban (letöltés/metadata) töltődnek be.
+    return [];
   }
 
   select(id: string): void {
     this.selectedId = id;
+  }
+
+  /** Ha nincs kijelölés, az első könyvtárra állítja (induláskor / törlés után). */
+  ensureSelection(): void {
+    const list = this.items;
+    if (list.length === 0) {
+      this.selectedId = null;
+    } else if (!this.selectedId || !list.some((l) => l.id === this.selectedId)) {
+      this.selectedId = list[0].id;
+    }
   }
 }
 
