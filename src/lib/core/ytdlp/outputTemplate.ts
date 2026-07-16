@@ -4,15 +4,17 @@
 import type { ProfileSettings } from "../domain/profile";
 import type { SourceType } from "../domain/library";
 
-/** A sorszám-mező: playlistnél playlist_index, URL-listánál autonumber. */
-function numberField(sourceType: SourceType, width: number): string {
-  const field = sourceType === "playlist" ? "playlist_index" : "autonumber";
-  return `%(${field})0${width}d`;
+// A sorszámozáshoz mindig autonumber-t használunk: a tételeket egyesével töltjük
+// (--no-playlist), így a playlist_index nem elérhető; a helyes számot a hívó adja
+// meg (--autonumber-start = a tétel/playlist-pozíció).
+function numberField(width: number): string {
+  return `%(autonumber)0${width}d`;
 }
 
 /** A yt-dlp név-sablon (kiterjesztéssel), sorszámozással és stílussal. */
-export function nameTemplate(settings: ProfileSettings, sourceType: SourceType): string {
-  const num = numberField(sourceType, settings.numberingWidth);
+// A sourceType-ot a jövőbeli, playlist-specifikus mezőkhöz tartjuk meg.
+export function nameTemplate(settings: ProfileSettings, _sourceType: SourceType): string {
+  const num = numberField(settings.numberingWidth);
   const numbered = (rest: string): string => (settings.numbering ? `${num} - ${rest}` : rest);
 
   let base: string;
@@ -21,13 +23,11 @@ export function nameTemplate(settings: ProfileSettings, sourceType: SourceType):
       base = numbered("%(title)s");
       break;
     case "index-title":
+    case "playlist-title":
       base = `${num} - %(title)s`;
       break;
     case "artist-title":
       base = numbered("%(artist,uploader)s - %(title)s");
-      break;
-    case "playlist-title":
-      base = `%(playlist_index)0${settings.numberingWidth}d - %(title)s`;
       break;
     case "custom": {
       const custom = settings.filenameTemplate.trim() || "%(title)s";

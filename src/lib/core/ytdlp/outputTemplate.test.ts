@@ -20,9 +20,9 @@ describe("nameTemplate", () => {
     );
   });
 
-  it("playlist index + cím playlistnél", () => {
+  it("playlist-title stílus autonumber-t használ (egyedi letöltés)", () => {
     expect(nameTemplate(s({ filenameStyle: "playlist-title", numberingWidth: 4 }), "playlist")).toBe(
-      "%(playlist_index)04d - %(title)s.%(ext)s",
+      "%(autonumber)04d - %(title)s.%(ext)s",
     );
   });
 
