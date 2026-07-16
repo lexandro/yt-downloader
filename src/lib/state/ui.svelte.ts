@@ -27,6 +27,8 @@ class UiState {
   detailOpen = $state(false);
   search = $state("");
   newLibraryOpen = $state(false);
+  /** A globális frissítés-összesítő modál nyitva van-e. */
+  globalRefreshOpen = $state(false);
   /** Az URL-lista szerkesztő megnyitott könyvtárának id-je, vagy null. */
   urlEditorLib = $state<string | null>(null);
   libMenu = $state<LibContextMenu | null>(null);

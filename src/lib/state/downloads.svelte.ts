@@ -11,6 +11,7 @@ import { parseUrlList, extractUrls } from "../core/urllist/url-list";
 import { extractYouTubeId } from "../core/urllist/youtube";
 import { diffPlaylist } from "../core/playlist/diff";
 import { effectiveSettings } from "../core/config/effective";
+import { orderedLibraries } from "../core/library/library-ops";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
 import { applyProgressEvent, nextQueuedIndex, enqueueAll, retryFailed } from "../core/queue/queue";
@@ -247,6 +248,35 @@ class DownloadsStore {
   /** Több könyvtár frissítése egymás után (globális frissítés). */
   async refreshMany(libraries: LibraryConfig[]): Promise<void> {
     for (const lib of libraries) await this.loadLibrary(lib, true);
+  }
+
+  // Globális frissítés összesítője (09. képernyő).
+  refreshing = $state(false);
+  refreshSummary = $state<
+    { id: string; name: string; newCount: number; error: boolean }[] | null
+  >(null);
+
+  /** Minden könyvtár frissítése, majd az eredmény összesítése (áttekintéshez). */
+  async runGlobalRefresh(): Promise<void> {
+    const libs = orderedLibraries(config.config);
+    this.refreshing = true;
+    this.refreshSummary = null;
+    for (const lib of libs) await this.loadLibrary(lib, true).catch(() => {});
+    this.refreshSummary = libs.map((lib) => {
+      const items = this.itemsFor(lib.id);
+      return {
+        id: lib.id,
+        name: lib.name,
+        newCount: items.filter((i) => i.state === "pending").length,
+        error: items.some((i) => i.state === "failed"),
+      };
+    });
+    this.refreshing = false;
+  }
+
+  /** Az összes frissített könyvtár új elemeinek letöltése (az összesítőből). */
+  downloadAllNew(): void {
+    void this.refreshAndDownload(orderedLibraries(config.config));
   }
 
   /** Frissítés + az új elemek letöltése a megadott könyvtárakra (globális művelet). */

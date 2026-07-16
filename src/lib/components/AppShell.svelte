@@ -9,6 +9,7 @@
   import LibraryView from "$lib/features/library/LibraryView.svelte";
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
+  import GlobalRefreshDialog from "$lib/features/library/GlobalRefreshDialog.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
   import MediaContextMenu from "$lib/features/library/MediaContextMenu.svelte";
   import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
@@ -56,6 +57,9 @@
   {/if}
   {#if ui.urlEditorLib}
     <UrlListEditor libId={ui.urlEditorLib} />
+  {/if}
+  {#if ui.globalRefreshOpen}
+    <GlobalRefreshDialog />
   {/if}
   <LibraryContextMenu />
   <MediaContextMenu />

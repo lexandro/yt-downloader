@@ -3,6 +3,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
+  import { downloads } from "$lib/state/downloads.svelte";
   import { storage } from "$lib/state/storage.svelte";
   import {
     pickSavePath,
@@ -89,8 +90,8 @@
     {
       name: hu.menu.download,
       items: [
-        { label: "Összes indítása", disabled: true },
-        { label: "Szüneteltetés", disabled: true },
+        { label: "Összes frissítése (áttekintés)…", run: () => (ui.globalRefreshOpen = true) },
+        { label: "Szüneteltetés", run: () => void downloads.cancelActive(), disabled: !downloads.downloading },
         { label: "Sikertelenek újrapróbálása", disabled: true },
       ],
     },
