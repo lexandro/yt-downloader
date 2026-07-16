@@ -79,6 +79,25 @@ describe("summarize", () => {
       item(4, "skipped"),
       item(5, "failed"),
     ];
-    expect(summarize(items)).toEqual({ active: 1, queued: 1, completed: 2, failed: 1 });
+    expect(summarize(items)).toEqual({ active: 1, queued: 1, completed: 2, failed: 1, missing: 0 });
+  });
+});
+
+describe("applyProgressEvent — destination", () => {
+  it("a kimeneti út beállítja a fájlnevet és az outputPath-t", () => {
+    const r = applyProgressEvent(item(1, "postProcessing"), {
+      kind: "destination",
+      path: "D:\\Zene\\001 - Cim.mp3",
+    });
+    expect(r.outputPath).toBe("D:\\Zene\\001 - Cim.mp3");
+    expect(r.filename).toBe("001 - Cim.mp3");
+  });
+});
+
+describe("enqueueAll — missing", () => {
+  it("a hiányzó fájlt force-szal állítja sorba", () => {
+    const [m] = enqueueAll([item(1, "missing")]);
+    expect(m.state).toBe("queued");
+    expect(m.force).toBe(true);
   });
 });

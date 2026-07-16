@@ -32,8 +32,18 @@ export function applyProgressEvent(item: MediaItem, e: ProgressEvent): MediaItem
         speed: e.speed || undefined,
         eta: e.eta || undefined,
       };
-    case "phase":
-      return { ...item, state: e.state, speed: undefined, eta: undefined };
+    case "phase": {
+      const patch = { ...item, state: e.state, speed: undefined, eta: undefined };
+      if (e.path) {
+        patch.outputPath = e.path;
+        patch.filename = e.path.split(/[\\/]/).pop() ?? e.path;
+      }
+      return patch;
+    }
+    case "destination": {
+      const base = e.path.split(/[\\/]/).pop() ?? e.path;
+      return { ...item, outputPath: e.path, filename: base };
+    }
     case "skipped":
       return { ...item, state: "skipped" };
     case "error":
@@ -53,12 +63,15 @@ export function retryFailed(items: MediaItem[]): MediaItem[] {
   );
 }
 
-/** Az összes nem-kész tétel sorba állítása (letöltés indítása). */
+/** Az összes nem-kész tétel sorba állítása (letöltés indítása). A hiányzó fájlokat
+ * force-szal állítjuk sorba, hogy az archívum ne hagyja ki őket. */
 export function enqueueAll(items: MediaItem[]): MediaItem[] {
   const startable: DownloadState[] = ["pending", "failed", "cancelled"];
-  return items.map((it) =>
-    startable.includes(it.state) ? { ...it, state: "queued", error: undefined } : it,
-  );
+  return items.map((it) => {
+    if (it.state === "missing") return { ...it, state: "queued", force: true, error: undefined };
+    if (startable.includes(it.state)) return { ...it, state: "queued", error: undefined };
+    return it;
+  });
 }
 
 /** Összesítés a lista-eszközsávhoz. */
@@ -67,16 +80,19 @@ export function summarize(items: MediaItem[]): {
   queued: number;
   completed: number;
   failed: number;
+  missing: number;
 } {
   let active = 0;
   let queued = 0;
   let completed = 0;
   let failed = 0;
+  let missing = 0;
   for (const it of items) {
     if (["resolving", "downloading", "postProcessing", "writingMetadata"].includes(it.state)) active++;
     else if (["pending", "queued"].includes(it.state)) queued++;
     else if (it.state === "completed" || it.state === "skipped") completed++;
     else if (it.state === "failed") failed++;
+    else if (it.state === "missing") missing++;
   }
-  return { active, queued, completed, failed };
+  return { active, queued, completed, failed, missing };
 }

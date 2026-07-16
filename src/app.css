@@ -304,6 +304,12 @@ h6 {
 .st.err .dot {
   background: var(--color-accent-800);
 }
+.st.warn {
+  color: var(--color-warn-text);
+}
+.st.warn .dot {
+  background: var(--color-warn);
+}
 
 /* — űrlapmezők — */
 .field {

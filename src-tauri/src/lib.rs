@@ -32,6 +32,17 @@ fn open_path(app: AppHandle, path: String) -> Result<(), String> {
         .map_err(|e| format!("Nem sikerült megnyitni: {e}"))
 }
 
+/// Külső URL megnyitása az alapértelmezett böngészőben (csak http/https).
+#[tauri::command]
+fn open_external_url(app: AppHandle, url: String) -> Result<(), String> {
+    if !(url.starts_with("http://") || url.starts_with("https://")) {
+        return Err("Csak http/https URL nyitható meg".to_string());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|e| format!("Nem sikerült megnyitni az URL-t: {e}"))
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let mut builder = tauri::Builder::default();
@@ -56,10 +67,14 @@ pub fn run() {
             get_storage_info,
             open_data_dir,
             open_path,
+            open_external_url,
             data_fs::read_config,
             data_fs::write_config,
             data_fs::read_source_list,
             data_fs::write_source_list,
+            data_fs::read_cache,
+            data_fs::write_cache,
+            data_fs::path_exists,
             backup::export_backup,
             backup::read_backup_manifest,
             backup::import_backup,

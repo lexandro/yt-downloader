@@ -16,7 +16,9 @@ export type DownloadState =
   | "completed"
   | "skipped"
   | "failed"
-  | "cancelled";
+  | "cancelled"
+  /** Korábban letöltött, de a fájl már nem található a lemezen. */
+  | "missing";
 
 export type MediaItem = {
   /** A sorrend a letöltési várólista sorrendje (URL-lista/playlist szerint). */
@@ -30,8 +32,10 @@ export type MediaItem = {
   state: DownloadState;
   format?: string;
   quality?: string;
-  /** Tervezett vagy tényleges fájlnév. */
+  /** Tényleges fájlnév (a yt-dlp kimenetéből). */
   filename?: string;
+  /** A kész fájl teljes elérési útja (megnyitáshoz / hiányzó-fájl ellenőrzéshez). */
+  outputPath?: string;
   /** Bájt vagy undefined, amíg ismeretlen. */
   sizeBytes?: number;
   /** 0–100 a hálózati letöltéshez; az utófeldolgozásnak külön állapota van. */
@@ -42,4 +46,6 @@ export type MediaItem = {
   eta?: string;
   /** Hibaüzenet, ha az állapot "failed". */
   error?: string;
+  /** Kényszerített újraletöltés jelölő (az archívumot kihagyja a következő letöltésnél). */
+  force?: boolean;
 };

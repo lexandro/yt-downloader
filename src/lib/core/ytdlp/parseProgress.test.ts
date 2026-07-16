@@ -18,10 +18,11 @@ describe("parseProgressLine", () => {
     });
   });
 
-  it("utófeldolgozási fázist ismer fel", () => {
+  it("utófeldolgozási fázist ismer fel (kimeneti úttal együtt)", () => {
     expect(parseProgressLine("[ExtractAudio] Destination: x.mp3")).toEqual({
       kind: "phase",
       state: "postProcessing",
+      path: "x.mp3",
     });
     expect(parseProgressLine("[Metadata] Adding metadata to x.mp3")).toEqual({
       kind: "phase",
@@ -33,6 +34,21 @@ describe("parseProgressLine", () => {
     expect(parseProgressLine("ERROR: Video unavailable")).toEqual({
       kind: "error",
       message: "Video unavailable",
+    });
+  });
+
+  it("sima kimeneti fájl (Destination, fázis nélkül) felismerése", () => {
+    expect(parseProgressLine("[download] Destination: D:\\Zene\\001 - Cim.webm")).toEqual({
+      kind: "destination",
+      path: "D:\\Zene\\001 - Cim.webm",
+    });
+  });
+
+  it("Merger összefésülés: fázis + kimeneti fájl", () => {
+    expect(parseProgressLine('[Merger] Merging formats into "D:\\Videok\\v.mp4"')).toEqual({
+      kind: "phase",
+      state: "postProcessing",
+      path: "D:\\Videok\\v.mp4",
     });
   });
 

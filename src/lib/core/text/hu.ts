@@ -128,16 +128,17 @@ export function libraryStatusLabel(status: LibraryStatus): string {
 }
 
 const DOWNLOAD_STATE_LABELS: Record<DownloadState, string> = {
-  pending: "Várakozik",
+  pending: "Nincs letöltve",
   resolving: "Információ lekérése",
   queued: "Várólistán",
   downloading: "Letöltés",
   postProcessing: "Hang és kép egyesítése",
   writingMetadata: "Metaadatok írása",
   completed: "Elkészült",
-  skipped: "Kihagyva",
+  skipped: "Kihagyva (archívum)",
   failed: "Hiba",
   cancelled: "Megszakítva",
+  missing: "Hiányzik a fájl",
 };
 
 export function downloadStateLabel(state: DownloadState): string {

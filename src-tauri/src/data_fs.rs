@@ -95,6 +95,27 @@ pub fn write_source_list(app: AppHandle, id: String, text: String) -> Result<(),
     atomic_write(&dir.join("sources").join(format!("{id}.txt")), &text)
 }
 
+/// Egy könyvtár médialista-cache-e (cache/<id>.json) — állapot + metaadat perzisztálás.
+#[tauri::command]
+pub fn read_cache(app: AppHandle, id: String) -> Result<Option<String>, String> {
+    validate_id(&id)?;
+    let dir = storage::data_dir(&app)?;
+    read_optional(&dir.join("cache").join(format!("{id}.json")))
+}
+
+#[tauri::command]
+pub fn write_cache(app: AppHandle, id: String, text: String) -> Result<(), String> {
+    validate_id(&id)?;
+    let dir = storage::data_dir(&app)?;
+    atomic_write(&dir.join("cache").join(format!("{id}.json")), &text)
+}
+
+/// Létezik-e a megadott elérési út (hiányzó-fájl felismeréshez).
+#[tauri::command]
+pub fn path_exists(path: String) -> bool {
+    !path.is_empty() && Path::new(&path).exists()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

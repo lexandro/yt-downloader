@@ -10,6 +10,7 @@
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
+  import MediaContextMenu from "$lib/features/library/MediaContextMenu.svelte";
   import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
   import LogView from "$lib/features/log/LogView.svelte";
   import { hu } from "$lib/core/text/hu";
@@ -57,6 +58,7 @@
     <UrlListEditor libId={ui.urlEditorLib} />
   {/if}
   <LibraryContextMenu />
+  <MediaContextMenu />
 </div>
 
 <style>

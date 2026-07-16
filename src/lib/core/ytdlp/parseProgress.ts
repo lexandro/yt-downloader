@@ -6,7 +6,8 @@ import type { DownloadState } from "../domain/media";
 
 export type ProgressEvent =
   | { kind: "progress"; percent: number; speed: string; eta: string }
-  | { kind: "phase"; state: DownloadState }
+  | { kind: "phase"; state: DownloadState; path?: string }
+  | { kind: "destination"; path: string }
   | { kind: "skipped" }
   | { kind: "error"; message: string };
 
@@ -43,12 +44,19 @@ export function parseProgressLine(line: string): ProgressEvent | null {
     return { kind: "skipped" };
   }
 
-  // Utófeldolgozási fázis: "[ExtractAudio] Destination: …"
+  const destMatch = trimmed.match(/Destination:\s*(.+)$/);
+  const mergeMatch = trimmed.match(/Merging formats into "(.+)"$/);
+  const path = destMatch?.[1]?.trim() ?? mergeMatch?.[1]?.trim();
+
+  // Utófeldolgozási fázis (opcionálisan a kimeneti úttal együtt), pl.
+  // "[ExtractAudio] Destination: …" → fázis + kimeneti fájl egyszerre.
   const phaseMatch = trimmed.match(/^\[([A-Za-z]+)\]/);
-  if (phaseMatch) {
-    const state = PHASE[phaseMatch[1]];
-    if (state) return { kind: "phase", state };
+  if (phaseMatch && PHASE[phaseMatch[1]]) {
+    return path ? { kind: "phase", state: PHASE[phaseMatch[1]], path } : { kind: "phase", state: PHASE[phaseMatch[1]] };
   }
+
+  // Sima kimeneti fájl (fázis-előtag nélkül), pl. "[download] Destination: …"
+  if (path) return { kind: "destination", path };
 
   // Hiba
   if (trimmed.startsWith("ERROR:")) {

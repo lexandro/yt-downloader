@@ -1,8 +1,10 @@
 // Letöltés-vezérlés könyvtáranként. MVP: egyszerre egy aktív médiatétel. A tiszta
 // döntéseket a core/queue és core/ytdlp végzi; ez a store köti össze az ipc-vel
-// (yt-dlp indítás + process-eventek), és tartja a per-könyvtár médialistát.
+// (yt-dlp indítás + process-eventek), tartja a per-könyvtár médialistát, és
+// perzisztálja az állapotot + metaadatot (cache/<id>.json), hogy újraindítás /
+// frissítés után ne vesszen el (és ne kelljen újra metaadatot lekérni).
 
-import type { MediaItem } from "../core/domain/media";
+import type { MediaItem, DownloadState } from "../core/domain/media";
 import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
 import { parseUrlList, extractUrls } from "../core/urllist/url-list";
@@ -23,7 +25,14 @@ import {
   cancelProcess,
   onProcessOutput,
   onProcessExit,
+  readLibraryCache,
+  writeLibraryCache,
+  pathExists,
+  openPath,
 } from "../ipc";
+
+// Betöltéskor megőrzött (nem futásidejű) állapotok; a többi „nincs letöltve"-re esik.
+const PRESERVE: DownloadState[] = ["completed", "skipped", "failed", "missing"];
 
 class DownloadsStore {
   byLib = $state<Record<string, MediaItem[]>>({});
@@ -42,13 +51,11 @@ class DownloadsStore {
     return this.activeLib !== null;
   }
 
-  /** Az éppen aktív tétel (a státuszsorhoz), vagy null. */
   get active(): MediaItem | null {
     if (this.activeLib === null || this.#activeOrder === null) return null;
     return this.itemsFor(this.activeLib).find((i) => i.order === this.#activeOrder) ?? null;
   }
 
-  /** A process-eventekre való feliratkozás (egyszer, induláskor). */
   async initEvents(): Promise<void> {
     if (this.#ready) return;
     this.#ready = true;
@@ -61,28 +68,94 @@ class DownloadsStore {
     }
   }
 
-  /** Egy könyvtár médialistájának betöltése (URL-lista → tételek + metadata). */
+  /**
+   * Médialista betöltése: forráslista + cache összefésülése. A cache-ből megőrizzük
+   * a végleges állapotot és a metaadatot; csak az új (cím nélküli) tételekre kérünk
+   * metaadatot, és ellenőrizzük a hiányzó (törölt) fájlokat.
+   */
   async loadLibrary(library: LibraryConfig, reload = false): Promise<void> {
     if (!reload && this.byLib[library.id]) return;
     if (library.sourceType !== "url-list") {
       this.byLib[library.id] = [];
       return;
     }
-    let text = "";
-    try {
-      text = (await readSourceList(library.id)) ?? "";
-    } catch {
-      text = "";
-    }
-    const urls = extractUrls(parseUrlList(text));
-    this.byLib[library.id] = urls.map((url, i) => ({
-      order: i + 1,
-      url,
-      title: url,
-      state: "pending" as const,
-    }));
+    const [srcText, cacheText] = await Promise.all([
+      readSourceList(library.id).catch(() => "" as string | null),
+      readLibraryCache(library.id).catch(() => null),
+    ]);
+    const urls = extractUrls(parseUrlList(srcText ?? ""));
+    const cached = this.#parseCache(cacheText);
+    const byUrl = new Map(cached.map((c) => [c.url, c] as const));
+    const byId = new Map(cached.filter((c) => c.videoId).map((c) => [c.videoId as string, c] as const));
+
+    this.byLib[library.id] = urls.map((url, i) => {
+      const vid = extractYouTubeId(url);
+      const prev = byUrl.get(url) ?? (vid ? byId.get(vid) : undefined);
+      if (prev) {
+        const state: DownloadState = PRESERVE.includes(prev.state) ? prev.state : "pending";
+        return {
+          ...prev,
+          order: i + 1,
+          url,
+          state,
+          progress: state === "completed" ? 100 : undefined,
+          speed: undefined,
+          eta: undefined,
+          force: undefined,
+        };
+      }
+      return { order: i + 1, url, title: url, state: "pending" as const };
+    });
     log.add("app", "info", `Könyvtár betöltve: ${library.name} — ${urls.length} URL a forráslistából.`);
-    void this.#fillMetadata(library.id, urls);
+
+    await this.#checkMissing(library.id);
+
+    // Metaadat CSAK az ismeretlen (cím nélküli) tételekre — a cache-elt hossz/cím marad.
+    const needMeta = this.itemsFor(library.id).filter((it) => !it.videoId).map((it) => it.url);
+    if (needMeta.length > 0) void this.#fillMetadata(library.id, needMeta);
+  }
+
+  #parseCache(text: string | null): MediaItem[] {
+    if (!text) return [];
+    try {
+      const data = JSON.parse(text);
+      return Array.isArray(data)
+        ? data.filter((x): x is MediaItem => typeof x?.url === "string")
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  async #persistCache(libId: string): Promise<void> {
+    try {
+      await writeLibraryCache(libId, JSON.stringify(this.itemsFor(libId)));
+    } catch {
+      // a mentési hiba nem töri meg a UI-t
+    }
+  }
+
+  /** A „completed" tételek fájljának ellenőrzése; ha törölték, „missing" lesz. */
+  async #checkMissing(libId: string): Promise<void> {
+    const items = this.itemsFor(libId);
+    let changed = false;
+    const next = await Promise.all(
+      items.map(async (it) => {
+        if (it.state === "completed" && it.outputPath) {
+          const exists = await pathExists(it.outputPath).catch(() => true);
+          if (!exists) {
+            changed = true;
+            return { ...it, state: "missing" as const };
+          }
+        }
+        return it;
+      }),
+    );
+    if (changed) {
+      this.byLib[libId] = next;
+      void this.#persistCache(libId);
+      log.add("app", "warn", "Egy vagy több korábban letöltött fájl hiányzik a lemezről.");
+    }
   }
 
   async #fillMetadata(libId: string, urls: string[]): Promise<void> {
@@ -91,8 +164,6 @@ class DownloadsStore {
     try {
       const metas = await fetchMetadata(config.config.toolchain, urls);
       log.add("app", "info", `Metaadat-lekérés kész: ${metas.length}/${urls.length} elem.`);
-      // Párosítás elsődlegesen videó-azonosító, másodlagosan az eredeti URL alapján
-      // (a beillesztett és a kanonikus URL gyakran eltér).
       const byId = new Map(metas.filter((m) => m.id).map((m) => [m.id, m]));
       const byUrl = new Map(metas.map((m) => [m.url, m]));
       this.byLib[libId] = this.itemsFor(libId).map((it) => {
@@ -105,13 +176,12 @@ class DownloadsStore {
       if (metas.length === 0) {
         log.add("app", "warn", "A metaadat-lekérés nem adott eredményt (ellenőrizd a yt-dlp-t és az URL-eket).");
       }
+      void this.#persistCache(libId);
     } catch (e) {
-      // offline / nincs yt-dlp / hibás URL — a valódi ok a naplóba kerül.
       log.add("app", "error", `Metaadat-lekérés hiba: ${toAppError(e).technicalDetails ?? toAppError(e).message}`);
     }
   }
 
-  /** Letöltés indítása: a nem-kész tételek sorba állítása, majd feldolgozás. */
   start(library: LibraryConfig): void {
     this.byLib[library.id] = enqueueAll(this.itemsFor(library.id));
     const queued = this.itemsFor(library.id).filter((i) => i.state === "queued").length;
@@ -121,14 +191,30 @@ class DownloadsStore {
     else log.add("app", "info", "Már fut egy letöltés — a többi a sorba került.");
   }
 
-  /** Sikertelenek újrapróbálása. */
   retry(library: LibraryConfig): void {
     this.byLib[library.id] = retryFailed(this.itemsFor(library.id));
     this.#cancelled = false;
     if (this.activeLib === null) void this.#processNext(library.id);
   }
 
-  /** Az aktív letöltés megszakítása (a sor leáll). */
+  /** Egy tétel kényszerített újraletöltése (archívum figyelmen kívül) — pl. törölt fájl. */
+  forceRedownload(library: LibraryConfig, order: number): void {
+    this.#update(library.id, order, { state: "queued", force: true, error: undefined, progress: undefined });
+    this.#cancelled = false;
+    if (this.activeLib === null) void this.#processNext(library.id);
+  }
+
+  /** Egy tétel manuális kihagyása (nem tölti le). */
+  skip(library: LibraryConfig, order: number): void {
+    this.#update(library.id, order, { state: "skipped" });
+    void this.#persistCache(library.id);
+  }
+
+  /** A letöltött fájl megnyitása a rendszer alapértelmezett lejátszójával. */
+  async openFile(item: MediaItem): Promise<void> {
+    if (item.outputPath) await openPath(item.outputPath).catch(() => {});
+  }
+
   async cancelActive(): Promise<void> {
     this.#cancelled = true;
     if (this.#activeId !== null) await cancelProcess(this.#activeId).catch(() => {});
@@ -148,7 +234,6 @@ class DownloadsStore {
     }
     const item = this.itemsFor(libId)[idx];
     const order = item.order;
-    const url = item.url;
     this.activeLib = libId;
     this.#activeOrder = order;
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
@@ -161,14 +246,15 @@ class DownloadsStore {
         targetFolder: library.targetFolder,
         archivePath,
         index: settings.numberingStart + idx,
-        url,
+        url: item.url,
+        force: item.force,
       });
-      log.add("app", "info", `Letöltés indítása: ${item.title}`);
+      log.add("app", "info", `Letöltés indítása: ${item.title}${item.force ? " (újraletöltés)" : ""}`);
       this.#activeId = await runYtdlp(config.config.toolchain, args);
       log.add("app", "debug", `yt-dlp folyamat elindult (id=${this.#activeId}).`);
     } catch (e) {
       const err = toAppError(e);
-      this.#update(libId, order, { state: "failed", error: err.message });
+      this.#update(libId, order, { state: "failed", error: err.message, force: undefined });
       log.add("app", "error", `Nem sikerült elindítani: ${item.title} — ${err.technicalDetails ?? err.message}`);
       this.#activeId = null;
       void this.#processNext(libId);
@@ -191,16 +277,17 @@ class DownloadsStore {
       const item = this.itemsFor(libId).find((i) => i.order === order);
       if (item && item.state !== "skipped" && item.state !== "failed") {
         if (this.#cancelled) {
-          this.#update(libId, order, { state: "cancelled" });
+          this.#update(libId, order, { state: "cancelled", force: undefined });
         } else if (e.success) {
-          this.#update(libId, order, { state: "completed", progress: 100 });
+          this.#update(libId, order, { state: "completed", progress: 100, force: undefined });
           log.add("app", "info", `Kész: ${item.title}`);
         } else {
           const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
-          this.#update(libId, order, { state: "failed", error: err });
+          this.#update(libId, order, { state: "failed", error: err, force: undefined });
           log.add("app", "error", `Hiba: ${item.title} — ${err}`);
         }
       }
+      void this.#persistCache(libId);
     }
     this.#activeId = null;
     const cont = this.activeLib;

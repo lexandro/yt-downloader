@@ -49,6 +49,11 @@ export function openPath(path: string): Promise<void> {
   return invoke<void>("open_path", { path });
 }
 
+/** Külső URL megnyitása az alapértelmezett böngészőben (csak http/https). */
+export function openExternalUrl(url: string): Promise<void> {
+  return invoke<void>("open_external_url", { url });
+}
+
 // — Konfiguráció és forráslisták (nyers szöveg; a szemantika a core/config-é) —
 
 /** A config.toml nyers tartalma, vagy null, ha még nem létezik (friss telepítés). */
@@ -69,6 +74,20 @@ export function readSourceList(id: string): Promise<string | null> {
 /** Egy URL-listás könyvtár forrásfájljának atomi mentése. */
 export function writeSourceList(id: string, text: string): Promise<void> {
   return invoke<void>("write_source_list", { id, text });
+}
+
+/** Egy könyvtár médialista-cache-e (állapot + metaadat perzisztálás), vagy null. */
+export function readLibraryCache(id: string): Promise<string | null> {
+  return invoke<string | null>("read_cache", { id });
+}
+
+export function writeLibraryCache(id: string, text: string): Promise<void> {
+  return invoke<void>("write_cache", { id, text });
+}
+
+/** Létezik-e a fájl a lemezen (hiányzó-fájl felismeréshez). */
+export function pathExists(path: string): Promise<boolean> {
+  return invoke<boolean>("path_exists", { path });
 }
 
 /** Debounce-olt fájlfigyelés egy útvonalra (rekurzív). A visszatérő fv. leállítja. */

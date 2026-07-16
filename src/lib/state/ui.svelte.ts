@@ -17,6 +17,9 @@ export type SidebarFilter = "all" | "new" | "running" | "error";
 /** Könyvtár-kontextusmenü állapota (jobb kattintás egy könyvtársoron). */
 export type LibContextMenu = { x: number; y: number; libId: string };
 
+/** Médiatétel-kontextusmenü állapota (jobb kattintás egy tétel során). */
+export type MediaContextMenu = { x: number; y: number; order: number };
+
 class UiState {
   view = $state<AppView>("library");
   scope = $state<Scope>("current");
@@ -27,6 +30,7 @@ class UiState {
   /** Az URL-lista szerkesztő megnyitott könyvtárának id-je, vagy null. */
   urlEditorLib = $state<string | null>(null);
   libMenu = $state<LibContextMenu | null>(null);
+  mediaMenu = $state<MediaContextMenu | null>(null);
 
   setView(view: AppView): void {
     this.view = view;

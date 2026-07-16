@@ -15,6 +15,8 @@ export type BuildArgsInput = {
   /** A tétel sorszáma (autonumber-start), hogy külön processzeknél is jó legyen a számozás. */
   index: number;
   url: string;
+  /** Kényszerített újraletöltés: az archívumot figyelmen kívül hagyja, felülír. */
+  force?: boolean;
 };
 
 /** A parseProgress ezt a prefixet keresi a soronkénti progress-kimenetben. */
@@ -27,7 +29,7 @@ function joinPath(folder: string, rest: string): string {
 }
 
 export function buildArguments(input: BuildArgsInput): string[] {
-  const { settings, sourceType, targetFolder, archivePath, index, url } = input;
+  const { settings, sourceType, targetFolder, archivePath, index, url, force } = input;
   const args: string[] = [];
 
   // formátum / minőség
@@ -41,8 +43,10 @@ export function buildArguments(input: BuildArgsInput): string[] {
     args.push("--autonumber-start", String(index));
   }
 
-  // archívum és már letöltöttek kihagyása
-  if (settings.skipExisting) {
+  // archívum és már letöltöttek kihagyása; force esetén az archívumot kihagyjuk és felülírunk
+  if (force) {
+    args.push("--force-overwrites");
+  } else if (settings.skipExisting) {
     args.push("--download-archive", archivePath, "--no-overwrites");
   }
 

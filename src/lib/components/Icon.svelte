@@ -47,6 +47,7 @@
   import HardDrive from "@lucide/svelte/icons/hard-drive";
   import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import Play from "@lucide/svelte/icons/play";
+  import ExternalLink from "@lucide/svelte/icons/external-link";
 
   const REGISTRY: Record<string, Component> = {
     minus: Minus,
@@ -93,6 +94,7 @@
     "hard-drive": HardDrive,
     "panel-right-close": PanelRightClose,
     play: Play,
+    "external-link": ExternalLink,
   };
 </script>
 

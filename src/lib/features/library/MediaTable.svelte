@@ -18,6 +18,7 @@
     skipped: "skip",
     failed: "err",
     cancelled: "err",
+    missing: "warn",
   };
 
   const ACTIVE: DownloadState[] = ["downloading", "postProcessing", "writingMetadata", "resolving"];
@@ -27,6 +28,11 @@
     if (POST.includes(state)) return "purple";
     if (state === "completed") return "";
     return "blue";
+  }
+
+  function openMenu(e: MouseEvent, order: number): void {
+    e.preventDefault();
+    ui.mediaMenu = { x: e.clientX, y: e.clientY, order };
   }
 </script>
 
@@ -44,7 +50,7 @@
   </thead>
   <tbody>
     {#each items as item (item.order)}
-      <tr>
+      <tr oncontextmenu={(e) => openMenu(e, item.order)}>
         <td class="cnum">{String(item.order).padStart(2, "0")}</td>
         <td>
           {#if item.state === "failed"}

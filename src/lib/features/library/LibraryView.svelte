@@ -23,8 +23,10 @@
     <LibraryHeader {library} />
     <div class="listbar">
       <Icon name="list" size={14} />
-      {items.length} elem · {stats.completed} kész · {stats.queued} várakozik{#if stats.active > 0}
-        · {stats.active} aktív{/if}{#if stats.failed > 0} · {stats.failed} hiba{/if}
+      {items.length} elem · {stats.completed} kész · {stats.queued} nincs letöltve{#if stats.active > 0}
+        · {stats.active} aktív{/if}{#if stats.failed > 0} · {stats.failed} hiba{/if}{#if stats.missing > 0}
+        · <span class="miss">{stats.missing} hiányzó fájl</span>{/if}
+      <span class="hint">Jobb kattintás egy tételre a műveletekhez</span>
     </div>
     <div class="content">
       {#if items.length > 0}
@@ -67,6 +69,15 @@
     border-bottom: 1px solid var(--color-divider);
     font-size: 12.5px;
     color: var(--color-neutral-700);
+  }
+  .listbar .miss {
+    color: var(--color-warn-text);
+    font-weight: 600;
+  }
+  .listbar .hint {
+    margin-left: auto;
+    color: var(--color-neutral-500);
+    font-size: 12px;
   }
   .content {
     flex: 1;
