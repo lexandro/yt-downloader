@@ -31,6 +31,10 @@ class UiState {
   globalRefreshOpen = $state(false);
   /** Az URL-lista szerkesztő megnyitott könyvtárának id-je, vagy null. */
   urlEditorLib = $state<string | null>(null);
+  /** A könyvtár-beállítások modál megnyitott könyvtárának id-je, vagy null. */
+  settingsLib = $state<string | null>(null);
+  /** A globális beállítások nézet nyitva van-e. */
+  globalSettingsOpen = $state(false);
   libMenu = $state<LibContextMenu | null>(null);
   mediaMenu = $state<MediaContextMenu | null>(null);
 

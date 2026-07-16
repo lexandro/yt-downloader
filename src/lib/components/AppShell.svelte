@@ -10,6 +10,8 @@
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import GlobalRefreshDialog from "$lib/features/library/GlobalRefreshDialog.svelte";
+  import LibrarySettingsDialog from "$lib/features/settings/LibrarySettingsDialog.svelte";
+  import GlobalSettingsDialog from "$lib/features/settings/GlobalSettingsDialog.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
   import MediaContextMenu from "$lib/features/library/MediaContextMenu.svelte";
   import EnvironmentView from "$lib/features/environment/EnvironmentView.svelte";
@@ -60,6 +62,12 @@
   {/if}
   {#if ui.globalRefreshOpen}
     <GlobalRefreshDialog />
+  {/if}
+  {#if ui.settingsLib}
+    <LibrarySettingsDialog libId={ui.settingsLib} />
+  {/if}
+  {#if ui.globalSettingsOpen}
+    <GlobalSettingsDialog />
   {/if}
   <LibraryContextMenu />
   <MediaContextMenu />

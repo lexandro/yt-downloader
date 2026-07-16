@@ -74,7 +74,9 @@
     <Icon name="pause" />{hu.toolbar.pause}
   </button>
   <div class="tbsep"></div>
-  <button class="btn"><Icon name="settings" />{hu.toolbar.settings}</button>
+  <button class="btn" disabled={!selected} onclick={() => selected && (ui.settingsLib = selected.id)}>
+    <Icon name="settings" />{hu.toolbar.settings}
+  </button>
 
   <div class="scope">
     {#each scopes as s (s.value)}

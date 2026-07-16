@@ -5,6 +5,7 @@
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
   import { storage } from "$lib/state/storage.svelte";
+  import { applyTheme } from "$lib/theme";
   import {
     pickSavePath,
     pickFile,
@@ -60,6 +61,7 @@
       items: [
         { label: hu.toolbar.newLibrary, run: () => (ui.newLibraryOpen = true) },
         { sep: true },
+        { label: "Globális beállítások…", run: () => (ui.globalSettingsOpen = true) },
         { label: "Beállítások exportálása…", run: doExport },
         { label: "Beállítások importálása…", run: doImport },
         { sep: true },
@@ -82,9 +84,17 @@
           run: () => void deleteSelected(),
           disabled: noSel,
         },
+        {
+          label: "Beállítások",
+          run: () => libraries.selectedId && (ui.settingsLib = libraries.selectedId),
+          disabled: noSel,
+        },
         { sep: true },
-        { label: "Frissítés", disabled: true },
-        { label: "Új elemek keresése", disabled: true },
+        {
+          label: "Frissítés",
+          run: () => libraries.selected && void downloads.refreshLibrary(libraries.selected),
+          disabled: noSel,
+        },
       ],
     },
     {
@@ -99,8 +109,8 @@
       name: hu.menu.view,
       items: [
         { label: "Részletező panel", run: () => ui.toggleDetail() },
-        { label: "Egyszerű mód", disabled: true },
-        { label: "Haladó mód", disabled: true },
+        { label: "Sötét mód", run: toggleDark },
+        { label: "Globális beállítások…", run: () => (ui.globalSettingsOpen = true) },
       ],
     },
     {
@@ -116,6 +126,12 @@
       items: [{ label: "Névjegy", run: () => void messageDialog(hu.appName, "Névjegy") }],
     },
   ]);
+
+  function toggleDark(): void {
+    const next = config.config.global.theme === "dark" ? "light" : "dark";
+    applyTheme(next);
+    void config.updateGlobal({ theme: next });
+  }
 
   async function deleteSelected(): Promise<void> {
     const lib = libraries.selected;

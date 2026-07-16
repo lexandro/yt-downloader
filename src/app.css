@@ -349,6 +349,70 @@ select.input {
   cursor: pointer;
 }
 
+/* — kapcsoló (toggle) — */
+.sw {
+  width: 44px;
+  height: 24px;
+  flex: none;
+  background: var(--color-neutral-400);
+  position: relative;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  transition: background 0.15s;
+}
+.sw::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  background: #fff;
+  transition: left 0.15s;
+}
+.sw.on {
+  background: var(--color-accent);
+}
+.sw.on::after {
+  left: 23px;
+}
+
+/* — beállítás-sor (címke + vezérlő) — */
+.set-sec {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-neutral-500);
+  margin: 22px 0 4px;
+  padding-bottom: 7px;
+  border-bottom: 1px solid var(--color-divider);
+}
+.set-sec:first-child {
+  margin-top: 0;
+}
+.setrow {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 24px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--color-divider);
+  align-items: start;
+}
+.setrow .lbl {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+.setrow .hint {
+  font-size: 12px;
+  color: var(--color-neutral-600);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+
 /* — szegmentált választó — */
 .seg {
   display: inline-flex;

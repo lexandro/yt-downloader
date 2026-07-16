@@ -43,6 +43,12 @@
     close();
     if (folder) await openPath(folder).catch(() => {});
   }
+
+  function openSettings(): void {
+    const id = menu?.libId;
+    close();
+    if (id) ui.settingsLib = id;
+  }
 </script>
 
 {#if menu && lib}
@@ -63,6 +69,7 @@
     <div class="sep"></div>
     <button class="ci" role="menuitem" onclick={copy}><Icon name="layers" size={16} />Másolás</button>
     <button class="ci" role="menuitem" onclick={openFolder}><Icon name="folder-open" size={16} />Megnyitás a Fájlkezelőben</button>
+    <button class="ci" role="menuitem" onclick={openSettings}><Icon name="settings" size={16} />Beállítások</button>
     <div class="sep"></div>
     <button class="ci danger" role="menuitem" onclick={remove}><Icon name="triangle-alert" size={16} />Törlés…</button>
   </div>

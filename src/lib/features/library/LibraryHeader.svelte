@@ -2,6 +2,7 @@
   import Icon from "$lib/components/Icon.svelte";
   import { hu, libraryStatusLabel } from "$lib/core/text/hu";
   import { openPath } from "$lib/ipc";
+  import { ui } from "$lib/state/ui.svelte";
   import { environment } from "$lib/state/environment.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
   import type { Library } from "$lib/core/domain/library";
@@ -102,6 +103,9 @@
     {/if}
     <button class="btn outline sm" onclick={openInExplorer}>
       <Icon name="folder-open" />{hu.libraryHeader.openInExplorer}
+    </button>
+    <button class="btn outline sm" onclick={() => (ui.settingsLib = library.id)}>
+      <Icon name="settings" />{hu.libraryHeader.settings}
     </button>
   </div>
 </div>

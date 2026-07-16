@@ -173,6 +173,12 @@ class ConfigStore {
     this.config = ops.updateLibrary(this.config, id, patch);
     await this.persist();
   }
+
+  /** Globális beállítások módosítása és mentése. */
+  async updateGlobal(patch: Partial<AppConfig["global"]>): Promise<void> {
+    this.config = { ...this.config, global: { ...this.config.global, ...patch } };
+    await this.persist();
+  }
 }
 
 export const config = new ConfigStore();
