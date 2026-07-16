@@ -19,6 +19,17 @@ pub struct ProcessRegistry {
     counter: AtomicU64,
 }
 
+/// CREATE_NO_WINDOW Windowson: ne villanjon fel konzolablak az alfolyamatoknál.
+pub fn no_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000);
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
+}
+
 #[derive(Clone, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct OutputEvent {
@@ -63,12 +74,7 @@ pub fn spawn(app: &AppHandle, program: &Path, args: &[String]) -> Result<u64, St
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    // Windowson ne villanjon fel konzolablak a gyerekfolyamatnál.
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-    }
+    no_window(&mut cmd);
 
     let mut child = cmd
         .spawn()

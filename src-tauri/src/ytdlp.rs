@@ -41,8 +41,9 @@ fn str_field(v: &serde_json::Value, key: &str) -> Option<String> {
 
 /// Könnyített metadata-lekérés több URL-re (nincs médialetöltés). Egy yt-dlp
 /// processz kezeli az összes URL-t; soronként egy JSON objektum a stdouton.
+/// Háttérszálon fut (spawn_blocking), hogy a hálózati metadata-lekérés ne fagyassza a UI-t.
 #[tauri::command]
-pub fn fetch_metadata(
+pub async fn fetch_metadata(
     app: AppHandle,
     toolchain: ToolchainConfig,
     urls: Vec<String>,
@@ -50,7 +51,17 @@ pub fn fetch_metadata(
     if urls.is_empty() {
         return Ok(Vec::new());
     }
-    let (program, base) = tools::ytdlp_command(&app, &toolchain)?;
+    tauri::async_runtime::spawn_blocking(move || fetch_metadata_blocking(&app, &toolchain, &urls))
+        .await
+        .map_err(|e| format!("A metadata-lekérés feladat hibája: {e}"))?
+}
+
+fn fetch_metadata_blocking(
+    app: &AppHandle,
+    toolchain: &ToolchainConfig,
+    urls: &[String],
+) -> Result<Vec<MetaItem>, String> {
+    let (program, base) = tools::ytdlp_command(app, toolchain)?;
     let mut args = base;
     for a in [
         "--dump-json",
@@ -62,8 +73,10 @@ pub fn fetch_metadata(
     }
     args.extend(urls.iter().cloned());
 
-    let output = Command::new(&program)
-        .args(&args)
+    let mut cmd = Command::new(&program);
+    cmd.args(&args);
+    process::no_window(&mut cmd);
+    let output = cmd
         .output()
         .map_err(|e| format!("A metadata-lekérés indítása sikertelen: {e}"))?;
 

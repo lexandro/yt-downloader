@@ -3,12 +3,18 @@
 // Verzió lekérése az eszköz saját `--version` kimenetéből. Nincs shell — mindig
 // executable + argumentumlista.
 
+use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 use tauri::AppHandle;
 
+use crate::process::no_window;
 use crate::storage;
+
+/// Egy verzió-lekérés maximális ideje — a beragadt eszköz (pl. Python-stub) ne fagyasszon.
+const CAPTURE_TIMEOUT: Duration = Duration::from_secs(8);
 
 #[derive(serde::Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
@@ -89,18 +95,47 @@ fn find_executable(
     which(name).map(|p| (p, "path"))
 }
 
-/// Egy program futtatása és a kimenet (stdout+stderr) első hasznos sorának visszaadása.
+/// Egy program futtatása timeouttal; a kimenet (stdout/stderr) első hasznos sora.
+/// A verzió-kimenetek kicsik, ezért a pipe nem telik meg a kilépés előtt; egy
+/// beragadt eszközt a timeout leállít (nincs végtelen várakozás a fő logikában).
 fn capture(program: &Path, args: &[&str]) -> Option<String> {
-    let output = Command::new(program).args(args).output().ok()?;
-    if !output.status.success() && output.stdout.is_empty() && output.stderr.is_empty() {
-        return None;
+    let mut cmd = Command::new(program);
+    cmd.args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
+    no_window(&mut cmd);
+    let mut child = cmd.spawn().ok()?;
+
+    let start = Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) => {
+                if start.elapsed() > CAPTURE_TIMEOUT {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                    return None;
+                }
+                std::thread::sleep(Duration::from_millis(40));
+            }
+            Err(_) => return None,
+        }
     }
-    let text = if !output.stdout.is_empty() {
-        String::from_utf8_lossy(&output.stdout).to_string()
-    } else {
-        String::from_utf8_lossy(&output.stderr).to_string()
-    };
-    text.lines().next().map(|l| l.trim().to_string())
+
+    let mut out = String::new();
+    if let Some(mut s) = child.stdout.take() {
+        let _ = s.read_to_string(&mut out);
+    }
+    if out.trim().is_empty() {
+        if let Some(mut s) = child.stderr.take() {
+            let _ = s.read_to_string(&mut out);
+        }
+    }
+    out.lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .map(str::to_string)
 }
 
 fn direct_tool(
@@ -172,26 +207,46 @@ fn resolve_ytdlp(explicit: &str, tools_dir: &Path, python: Option<&Path>) -> Too
     }
     if let Some(py) = python {
         if let Some(raw) = capture(py, &["-m", "yt_dlp", "--version"]) {
-            return ToolInfo {
-                kind: "yt-dlp".to_string(),
-                required: true,
-                found: true,
-                mode: "python-module".to_string(),
-                path: py.to_string_lossy().to_string(),
-                version: Some(extract_version(&raw)),
-                source: "python-module".to_string(),
-            };
+            let v = extract_version(&raw);
+            // Csak akkor tekintjük megtaláltnak, ha valódi verzió jött (nem pl. a
+            // "No module named yt_dlp" hiba vagy a Python-stub üzenete).
+            if looks_like_version(&v) {
+                return ToolInfo {
+                    kind: "yt-dlp".to_string(),
+                    required: true,
+                    found: true,
+                    mode: "python-module".to_string(),
+                    path: py.to_string_lossy().to_string(),
+                    version: Some(v),
+                    source: "python-module".to_string(),
+                };
+            }
         }
     }
     missing("yt-dlp", true)
 }
 
+/// Verzió-szerűen kezdődik-e (számjeggyel) — a false-positive „megtalálva" ellen.
+fn looks_like_version(s: &str) -> bool {
+    s.chars().next().is_some_and(|c| c.is_ascii_digit())
+}
+
+/// Háttérszálon fut (spawn_blocking), hogy a verzió-lekérések ne fagyasszák a UI-t.
 #[tauri::command]
-pub fn check_environment(
+pub async fn check_environment(
     app: AppHandle,
     toolchain: ToolchainConfig,
 ) -> Result<EnvironmentReport, String> {
-    let data_dir = storage::data_dir(&app)?;
+    tauri::async_runtime::spawn_blocking(move || check_environment_blocking(&app, &toolchain))
+        .await
+        .map_err(|e| format!("A környezetellenőrzés feladat hibája: {e}"))?
+}
+
+fn check_environment_blocking(
+    app: &AppHandle,
+    toolchain: &ToolchainConfig,
+) -> Result<EnvironmentReport, String> {
+    let data_dir = storage::data_dir(app)?;
     let tools_dir = data_dir.join("tools");
 
     let python = direct_tool(
