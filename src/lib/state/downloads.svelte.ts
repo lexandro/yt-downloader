@@ -14,7 +14,8 @@ import { effectiveSettings } from "../core/config/effective";
 import { orderedLibraries } from "../core/library/library-ops";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
-import { applyProgressEvent, nextQueuedIndex, enqueueAll, retryFailed } from "../core/queue/queue";
+import { applyProgressEvent, enqueueAll, retryFailed } from "../core/queue/queue";
+import { selectStartable, totalActive, activeCount } from "../core/queue/scheduler";
 import { formatDuration } from "../core/format/duration";
 import { toAppError } from "../core/errors/app-error";
 import { config } from "./config.svelte";
@@ -42,11 +43,15 @@ const PRESERVE: DownloadState[] = ["completed", "skipped", "failed", "missing"];
 class DownloadsStore {
   byLib = $state<Record<string, MediaItem[]>>({});
   libMeta = $state<Record<string, LibraryMeta>>({});
-  activeLib = $state<string | null>(null);
 
-  #activeId: number | null = null;
-  #activeOrder: number | null = null;
-  #cancelled = false;
+  // Aktív processzek: yt-dlp folyamat-id → melyik könyvtár melyik tétele. Nem $state:
+  // csak belső event-routinghoz kell; a UI-reaktivitást a byLib tétel-állapotok adják.
+  #slots = new Map<number, { libId: string; order: number }>();
+  // Elindított, de még nem slotolt (runYtdlp await alatti) tételek száma. A „minden kész /
+  // minden leállt" döntésnél ez is számít, különben egy await-közbeni indítás kimaradna.
+  #pendingStarts = 0;
+  // Igaz, amíg megszakítás/szüneteltetés fut: nem indítunk új tételt, a kilépők „cancelled".
+  #stopping = false;
   #ready = false;
 
   itemsFor(libId: string): MediaItem[] {
@@ -57,13 +62,29 @@ class DownloadsStore {
     return this.libMeta[libId];
   }
 
+  /** Fut-e bármelyik letöltés (bármely könyvtárban). */
   get downloading(): boolean {
-    return this.activeLib !== null;
+    return totalActive(this.byLib) > 0;
   }
 
+  /** Összes aktív (slotot foglaló) tétel — a státuszsorhoz. */
+  get activeTotal(): number {
+    return totalActive(this.byLib);
+  }
+
+  /** Fut-e letöltés az adott könyvtárban (a fejléc jelöléséhez). */
+  isDownloading(libId: string): boolean {
+    return activeCount(this.itemsFor(libId)) > 0;
+  }
+
+  /** Egy reprezentatív aktív tétel (a státuszsor sebesség-kijelzőjéhez). */
   get active(): MediaItem | null {
-    if (this.activeLib === null || this.#activeOrder === null) return null;
-    return this.itemsFor(this.activeLib).find((i) => i.order === this.#activeOrder) ?? null;
+    const running: MediaItem["state"][] = ["downloading", "resolving", "postProcessing", "writingMetadata"];
+    for (const items of Object.values(this.byLib)) {
+      const it = items.find((i) => running.includes(i.state));
+      if (it) return it;
+    }
+    return null;
   }
 
   async initEvents(): Promise<void> {
@@ -229,15 +250,14 @@ class DownloadsStore {
     this.byLib[library.id] = enqueueAll(this.itemsFor(library.id));
     const queued = this.itemsFor(library.id).filter((i) => i.state === "queued").length;
     log.add("app", "info", `Letöltés indítása kérve: ${library.name} — ${queued} tétel a sorban.`);
-    this.#cancelled = false;
-    if (this.activeLib === null) void this.#processNext(library.id);
-    else log.add("app", "info", "Már fut egy letöltés — a többi a sorba került.");
+    this.#stopping = false;
+    this.#fillSlots();
   }
 
   retry(library: LibraryConfig): void {
     this.byLib[library.id] = retryFailed(this.itemsFor(library.id));
-    this.#cancelled = false;
-    if (this.activeLib === null) void this.#processNext(library.id);
+    this.#stopping = false;
+    this.#fillSlots();
   }
 
   /** Egy könyvtár frissítése (playlist újralekérés / URL-lista + metaadat). */
@@ -283,26 +303,20 @@ class DownloadsStore {
   async refreshAndDownload(libraries: LibraryConfig[]): Promise<void> {
     await this.refreshMany(libraries);
     for (const lib of libraries) this.byLib[lib.id] = enqueueAll(this.itemsFor(lib.id));
-    this.#cancelled = false;
-    if (this.activeLib === null) {
-      const next = this.#pickNextLib();
-      if (next) void this.#processNext(next);
-    }
-  }
-
-  /** Egy tetszőleges könyvtár, amelynek van sorban álló tétele (globális folytatáshoz). */
-  #pickNextLib(): string | null {
-    for (const libId of Object.keys(this.byLib)) {
-      if (nextQueuedIndex(this.itemsFor(libId)) >= 0) return libId;
-    }
-    return null;
+    this.#stopping = false;
+    this.#fillSlots();
   }
 
   /** Egy tétel kényszerített újraletöltése (archívum figyelmen kívül) — pl. törölt fájl. */
   forceRedownload(library: LibraryConfig, order: number): void {
     this.#update(library.id, order, { state: "queued", force: true, error: undefined, progress: undefined });
-    this.#cancelled = false;
-    if (this.activeLib === null) void this.#processNext(library.id);
+    this.#stopping = false;
+    this.#fillSlots();
+  }
+
+  /** Egy sorban álló tétel prioritásának állítása (nagyobb = előbb indul). */
+  setPriority(libId: string, order: number, priority: number): void {
+    this.#update(libId, order, { priority });
   }
 
   /** Egy tétel manuális kihagyása (nem tölti le). */
@@ -316,33 +330,30 @@ class DownloadsStore {
     if (item.outputPath) await openPath(item.outputPath).catch(() => {});
   }
 
+  /** Megszakítás / szüneteltetés: nem indul új tétel, a futó processzeket leállítjuk. */
   async cancelActive(): Promise<void> {
-    this.#cancelled = true;
-    if (this.#activeId !== null) await cancelProcess(this.#activeId).catch(() => {});
+    this.#stopping = true;
+    const ids = [...this.#slots.keys()];
+    await Promise.all(ids.map((id) => cancelProcess(id).catch(() => {})));
   }
 
-  async #processNext(libId: string): Promise<void> {
+  /** A szabad slotok feltöltése a limitek és a prioritás szerint (core/queue/scheduler). */
+  #fillSlots(): void {
+    if (this.#stopping) return;
+    const limit = Math.max(1, config.config.global.concurrentDownloads);
+    // 8/2: csak a globális limit korlátoz; a könyvtárankénti limit külön UI-ban jön (8/3).
+    const libOrder = orderedLibraries(config.config).map((l) => l.id);
+    const starts = selectStartable(this.byLib, limit, limit, libOrder);
+    for (const s of starts) void this.#startItem(s.libId, s.order);
+  }
+
+  async #startItem(libId: string, order: number): Promise<void> {
     const library = config.config.libraries.find((l) => l.id === libId);
-    if (!library || this.#cancelled) {
-      this.#finishRun();
-      return;
-    }
-    const idx = nextQueuedIndex(this.itemsFor(libId));
-    if (idx < 0) {
-      // Ennek a könyvtárnak kiürült a sora — folytatás egy másik könyvtárral (globális).
-      const nextLib = this.#pickNextLib();
-      if (nextLib && nextLib !== libId && !this.#cancelled) {
-        void this.#processNext(nextLib);
-        return;
-      }
-      log.add("app", "info", "A letöltési sor kiürült.");
-      this.#finishRun();
-      return;
-    }
-    const item = this.itemsFor(libId)[idx];
-    const order = item.order;
-    this.activeLib = libId;
-    this.#activeOrder = order;
+    const item = this.itemsFor(libId).find((i) => i.order === order);
+    if (!library || !item) return;
+    // Slotfoglalás AZONNAL (resolving + pendingStarts), hogy a párhuzamos indítások ne
+    // lépjék túl a limitet, és egy await-közbeni indítás se maradjon ki a leállításból.
+    this.#pendingStarts++;
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
     try {
       const settings = effectiveSettings(config.config, library);
@@ -350,63 +361,74 @@ class DownloadsStore {
         settings,
         sourceType: library.sourceType,
         targetFolder: library.targetFolder,
-        index: settings.numberingStart + idx,
+        index: settings.numberingStart + (order - 1),
         url: item.url,
         force: item.force,
       });
       log.add("app", "info", `Letöltés indítása: ${item.title}${item.force ? " (újraletöltés)" : ""}`);
-      this.#activeId = await runYtdlp(config.config.toolchain, args);
-      log.add("app", "debug", `yt-dlp folyamat elindult (id=${this.#activeId}).`);
+      const id = await runYtdlp(config.config.toolchain, args);
+      this.#slots.set(id, { libId, order });
+      this.#pendingStarts--;
+      log.add("app", "debug", `yt-dlp folyamat elindult (id=${id}).`);
+      // Verseny: ha közben megszakítás indult (az await alatt), azonnal állítsuk le ezt is.
+      if (this.#stopping) void cancelProcess(id).catch(() => {});
     } catch (e) {
+      this.#pendingStarts--;
       const err = toAppError(e);
       this.#update(libId, order, { state: "failed", error: err.message, force: undefined });
       log.add("app", "error", `Nem sikerült elindítani: ${item.title} — ${err.technicalDetails ?? err.message}`);
-      this.#activeId = null;
-      void this.#processNext(libId);
+      this.#onSlotSettled(); // a felszabadult kapacitással a következőt (vagy leállás zárása)
     }
   }
 
   #onOutput(e: ProcessOutput): void {
-    if (e.id !== this.#activeId || this.activeLib === null || this.#activeOrder === null) return;
+    const slot = this.#slots.get(e.id);
+    if (!slot) return;
     const ev = parseProgressLine(e.line);
     if (!ev) return;
-    const item = this.itemsFor(this.activeLib).find((i) => i.order === this.#activeOrder);
-    if (item) this.#update(this.activeLib, this.#activeOrder, applyProgressEvent(item, ev));
+    const item = this.itemsFor(slot.libId).find((i) => i.order === slot.order);
+    if (item) this.#update(slot.libId, slot.order, applyProgressEvent(item, ev));
   }
 
   #onExit(e: ProcessExit): void {
-    if (e.id !== this.#activeId) return;
-    const libId = this.activeLib;
-    const order = this.#activeOrder;
-    if (libId !== null && order !== null) {
-      const item = this.itemsFor(libId).find((i) => i.order === order);
-      if (item && item.state !== "skipped" && item.state !== "failed") {
-        if (this.#cancelled) {
-          this.#update(libId, order, { state: "cancelled", force: undefined });
-        } else if (e.success) {
-          this.#update(libId, order, { state: "completed", progress: 100, force: undefined });
-          log.add("app", "info", `Kész: ${item.title}`);
-        } else {
-          const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
-          this.#update(libId, order, { state: "failed", error: err, force: undefined });
-          log.add("app", "error", `Hiba: ${item.title} — ${err}`);
-        }
+    const slot = this.#slots.get(e.id);
+    if (!slot) return;
+    this.#slots.delete(e.id);
+    const { libId, order } = slot;
+    const item = this.itemsFor(libId).find((i) => i.order === order);
+    if (item && item.state !== "skipped" && item.state !== "failed") {
+      if (this.#stopping) {
+        this.#update(libId, order, { state: "cancelled", force: undefined });
+      } else if (e.success) {
+        this.#update(libId, order, { state: "completed", progress: 100, force: undefined });
+        log.add("app", "info", `Kész: ${item.title}`);
+      } else {
+        const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
+        this.#update(libId, order, { state: "failed", error: err, force: undefined });
+        log.add("app", "error", `Hiba: ${item.title} — ${err}`);
       }
-      void this.#persistCache(libId);
     }
-    this.#activeId = null;
-    const cont = this.activeLib;
-    this.activeLib = null;
-    this.#activeOrder = null;
-    if (cont && !this.#cancelled) void this.#processNext(cont);
-    else this.#cancelled = false;
+    void this.#persistCache(libId);
+    this.#onSlotSettled();
   }
 
-  #finishRun(): void {
-    this.activeLib = null;
-    this.#activeId = null;
-    this.#activeOrder = null;
-    this.#cancelled = false;
+  /** Nincs sem futó, sem await-közbeni indítás alatt lévő tétel. */
+  #idle(): boolean {
+    return this.#slots.size === 0 && this.#pendingStarts === 0;
+  }
+
+  /** Egy slot felszabadulása után: leállításnál lezárás (ha üres), különben feltöltés. */
+  #onSlotSettled(): void {
+    if (this.#stopping) {
+      // A leállás akkor zárul, ha már nincs futó ÉS nincs await-közbeni indítás sem.
+      if (this.#idle()) {
+        this.#stopping = false;
+        log.add("app", "info", "A letöltés leállítva.");
+      }
+    } else {
+      this.#fillSlots();
+      if (this.#idle()) log.add("app", "info", "A letöltési sor kiürült.");
+    }
   }
 
   #update(libId: string, order: number, patch: Partial<MediaItem>): void {

@@ -48,4 +48,6 @@ export type MediaItem = {
   error?: string;
   /** Kényszerített újraletöltés jelölő (az archívumot kihagyja a következő letöltésnél). */
   force?: boolean;
+  /** Prioritás a párhuzamos ütemezéshez: nagyobb = előbb indul. Alapértelmezés 0. */
+  priority?: number;
 };

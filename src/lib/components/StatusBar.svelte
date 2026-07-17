@@ -7,7 +7,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
 
-  const activeCount = $derived(downloads.downloading ? 1 : 0);
+  const activeCount = $derived(downloads.activeTotal);
   const activeSpeed = $derived(downloads.active?.speed ?? "—");
 
   const envLabel = $derived(

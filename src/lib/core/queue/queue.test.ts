@@ -1,35 +1,10 @@
 import { describe, expect, it } from "vitest";
-import {
-  nextQueuedIndex,
-  hasActive,
-  applyProgressEvent,
-  retryFailed,
-  enqueueAll,
-  summarize,
-} from "./queue";
+import { applyProgressEvent, retryFailed, enqueueAll, summarize } from "./queue";
 import type { MediaItem, DownloadState } from "../domain/media";
 
 function item(order: number, state: DownloadState): MediaItem {
   return { order, title: `t${order}`, url: `u${order}`, state };
 }
-
-describe("nextQueuedIndex", () => {
-  it("az első sorban álló tételt adja", () => {
-    const items = [item(1, "completed"), item(2, "queued"), item(3, "pending")];
-    expect(nextQueuedIndex(items)).toBe(1);
-  });
-
-  it("-1, ha nincs letölthető", () => {
-    expect(nextQueuedIndex([item(1, "completed")])).toBe(-1);
-  });
-});
-
-describe("hasActive", () => {
-  it("igaz, ha valami tölt vagy utófeldolgozik", () => {
-    expect(hasActive([item(1, "downloading")])).toBe(true);
-    expect(hasActive([item(1, "queued")])).toBe(false);
-  });
-});
 
 describe("applyProgressEvent", () => {
   it("progress → letöltés állapot + százalék/sebesség", () => {

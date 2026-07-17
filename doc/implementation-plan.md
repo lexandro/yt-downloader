@@ -73,8 +73,22 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   nincs dekoratív-only vezérlő. → megállás felülvizsgálatra.
 
 ## MVP utáni sorrend
-8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
-10. Managed tools · 11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) · 12. Kényelmi funkciók.
+9. Előzmények/diagnosztika · 10. Managed tools ·
+11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) · 12. Kényelmi funkciók.
+
+### 8. Párhuzamos letöltés — folyamatban
+- **8/1. rész — KÉSZ (core):** `core/queue/scheduler` — `activeCount`/`totalActive`/`selectStartable`.
+  Prioritás-mező a `MediaItem`-en; a scheduler a globális + könyvtárankénti limit és a prioritás
+  (majd `libOrder`, majd `order`) szerint választja ki az indítandó tételeket. Teljes vitest.
+- **8/2. rész — KÉSZ (engine):** a letöltő-motor egy aktívról **több párhuzamos processzre**
+  (`state/downloads`). Szingletonok helyett `#slots` (process-id → tétel) + `#pendingStarts`
+  (await-közbeni indítás), event-routing process-id szerint, `cancelActive` = minden aktív leállítása,
+  slot-felszabaduláskor `#fillSlots` a limitig. UI: `isDownloading(libId)`/`activeTotal`. A régi
+  `nextQueuedIndex`/`hasActive` kivezetve (a scheduler váltja ki). **Ismert korlát:** aktív letöltés
+  alatti könyvtár-újratöltés `order` szerint címez — playlist-átrendeződésnél rossz tételre futhat
+  a progress (pre-existing; későbbi part rendezi, pl. stabil kulcs szerinti routing).
+- **8/3. rész (UI + engine):** könyvtárankénti limit beállítás, per-tétel prioritás vezérlők,
+  pause/resume, drag&drop átrendezés; ütemezés és auto-retry policy külön al-részben.
 
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.

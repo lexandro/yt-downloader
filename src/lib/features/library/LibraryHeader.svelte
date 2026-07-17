@@ -12,7 +12,7 @@
   const downloadBlocked = $derived(!environment.canDownload);
   const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
 
-  const isDownloading = $derived(downloads.activeLib === library.id);
+  const isDownloading = $derived(downloads.isDownloading(library.id));
   const hasFailed = $derived(downloads.itemsFor(library.id).some((i) => i.state === "failed"));
   const meta = $derived(downloads.metaFor(library.id));
 

@@ -4,22 +4,8 @@
 import type { MediaItem, DownloadState } from "../domain/media";
 import type { ProgressEvent } from "../ytdlp/parseProgress";
 
-/** Sorban letölthető állapotok (a felhasználó által indított sor). */
-const DOWNLOADABLE: DownloadState[] = ["pending", "queued"];
-
-/** A következő letölthető tétel indexe, vagy -1, ha nincs. */
-export function nextQueuedIndex(items: MediaItem[]): number {
-  return items.findIndex((it) => DOWNLOADABLE.includes(it.state));
-}
-
-/** Van-e éppen aktív (letöltés/utófeldolgozás alatt lévő) tétel. */
-export function hasActive(items: MediaItem[]): boolean {
-  return items.some((it) =>
-    (["resolving", "downloading", "postProcessing", "writingMetadata"] as DownloadState[]).includes(
-      it.state,
-    ),
-  );
-}
+// A párhuzamos ütemezés (aktív-számlálás, következő tétel kiválasztása) a
+// core/queue/scheduler-ben él; itt csak a progress/állapot-átmenetek maradnak.
 
 /** Egy progress-esemény alkalmazása egy tételre (immutábilis). */
 export function applyProgressEvent(item: MediaItem, e: ProgressEvent): MediaItem {

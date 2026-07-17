@@ -13,7 +13,7 @@ function toRuntime(lib: LibraryConfig): Library {
   const items = downloads.itemsFor(lib.id);
   const newCount = items.filter((i) => i.state === "pending").length;
   let status: LibraryStatus;
-  if (downloads.activeLib === lib.id) status = "running";
+  if (downloads.isDownloading(lib.id)) status = "running";
   else if (items.some((i) => i.state === "failed")) status = "error";
   else if (items.some((i) => i.state === "missing")) status = "check-needed";
   else if (newCount > 0) status = "new-items";
