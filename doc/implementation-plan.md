@@ -73,8 +73,9 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   nincs dekoratív-only vezérlő. → megállás felülvizsgálatra.
 
 ## MVP utáni sorrend
-9. Előzmények/diagnosztika · 10. Managed tools ·
-11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) · 12. Kényelmi funkciók.
+9. Előzmények/diagnosztika · 10. Managed tools · 12. Kényelmi funkciók (előrehozva) ·
+11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) — a legvégén,
+hogy a release-folyamat már a teljes funkciókészletre épüljön.
 
 ### 8. Párhuzamos letöltés — folyamatban
 - **8/1. rész — KÉSZ (core):** `core/queue/scheduler` — `activeCount`/`totalActive`/`selectStartable`.

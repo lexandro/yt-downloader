@@ -8,11 +8,33 @@
   import { downloads } from "$lib/state/downloads.svelte";
   import { log } from "$lib/state/log.svelte";
   import { applyTheme } from "$lib/theme";
+  import { hideWindow, notify, onCloseRequested, onTrayRefresh } from "$lib/ipc";
+
+  // Egyszeri jelzés menetenként, hogy az app a tálcán fut tovább.
+  let trayHintShown = false;
 
   onMount(() => {
     // Feliratkozás a folyamat-eventekre (letöltési progress + napló) — egyszer.
     void downloads.initEvents();
     void log.initEvents();
+
+    const unlisteners: Array<() => void> = [];
+    // Bezárás (X / Alt+F4): aktív letöltésnél tálcára rejtés — a letöltés nem szakad meg.
+    onCloseRequested(() => {
+      if (!downloads.downloading) return false;
+      void hideWindow();
+      if (config.config.global.notifications && !trayHintShown) {
+        trayHintShown = true;
+        void notify("A letöltés a háttérben folytatódik", "Az app a tálcaikonról hozható elő, kilépés a tálcamenüből.");
+      }
+      return true;
+    })
+      .then((u) => unlisteners.push(u))
+      .catch(() => {});
+    // Tálcamenü: globális frissítés.
+    onTrayRefresh(() => void downloads.runGlobalRefresh())
+      .then((u) => unlisteners.push(u))
+      .catch(() => {});
 
     void (async () => {
       // A tárolási mód/adatkönyvtár feloldása, majd config betöltés + fájlfigyelés.
@@ -25,7 +47,10 @@
       void environment.check();
     })();
 
-    return () => config.stopWatching();
+    return () => {
+      config.stopWatching();
+      unlisteners.forEach((u) => u());
+    };
   });
 </script>
 

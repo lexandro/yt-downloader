@@ -4,6 +4,7 @@ mod managed;
 mod process;
 mod storage;
 mod tools;
+mod tray;
 mod ytdlp;
 
 use tauri::AppHandle;
@@ -54,6 +55,9 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             use tauri::Manager;
             if let Some(window) = app.get_webview_window("main") {
+                // Tálcára rejtett ablaknál is: előhozás + fókusz.
+                let _ = window.show();
+                let _ = window.unminimize();
                 let _ = window.set_focus();
             }
         }));
@@ -63,7 +67,12 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
         .manage(process::ProcessRegistry::default())
+        .setup(|app| {
+            tray::setup(app)?;
+            Ok(())
+        })
         .invoke_handler(tauri::generate_handler![
             get_storage_info,
             open_data_dir,

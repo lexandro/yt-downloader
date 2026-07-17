@@ -40,4 +40,4 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 10. Managed tools — **kész** (verziózott `data/tools/<eszköz>/<verzió>/`, letöltés +
       SHA-256 + működési próba + atomi átváltás, rollback, Eszközkezelő UI; yt-dlp / FFmpeg /
       Deno managed, Node/Python csak detektált rendszer-eszköz marad)
-- [ ] 11. Alkalmazásfrissítés · 12. Kényelmi funkciók
+- [ ] 12. Kényelmi funkciók *(előrehozva)* · 11. Alkalmazásfrissítés *(a legvégén)*

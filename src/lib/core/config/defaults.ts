@@ -14,6 +14,7 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   maxPerLibraryDownloads: 0,
   autoRetryFailed: 0,
   fragmentThreads: 4,
+  notifications: true,
 };
 
 export const DEFAULT_TOOLCHAIN: ToolchainSettings = {

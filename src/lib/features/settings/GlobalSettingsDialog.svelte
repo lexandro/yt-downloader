@@ -15,6 +15,7 @@
   let concurrentDownloads = $state(config.config.global.concurrentDownloads);
   let maxPerLibraryDownloads = $state(config.config.global.maxPerLibraryDownloads);
   let autoRetryFailed = $state(config.config.global.autoRetryFailed);
+  let notifications = $state(config.config.global.notifications);
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -44,6 +45,7 @@
       concurrentDownloads: concurrency,
       maxPerLibraryDownloads: perLib,
       autoRetryFailed: autoRetry,
+      notifications,
     });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
@@ -93,6 +95,10 @@
   <div class="setrow">
     <div><div class="lbl">Sikertelenek automatikus újrapróbálása</div><div class="hint">Hibás letöltés ennyiszer próbálkozik újra. 0 = nincs auto-retry.</div></div>
     <input class="input" type="number" min="0" max="10" bind:value={autoRetryFailed} style="max-width:120px" />
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Windows-értesítések</div><div class="hint">Értesítés a letöltési sor befejeződéséről és a tálcára rejtésről.</div></div>
+    <button class="sw" class:on={notifications} aria-pressed={notifications} aria-label="Windows-értesítések" onclick={() => (notifications = !notifications)}></button>
   </div>
 
   <div class="set-sec">Tárolás</div>

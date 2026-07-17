@@ -13,6 +13,8 @@ export type GlobalSettings = {
   /** Sikertelen letöltés automatikus újrapróbálásainak száma; 0 = nincs auto-retry. */
   autoRetryFailed: number;
   fragmentThreads: number;
+  /** Windows-értesítések (sor befejeződött, tálcára rejtés). */
+  notifications: boolean;
 };
 
 /** Eszköz-elérési utak; üres = automatikus feloldás (explicit → tools/ → PATH → python -m). */

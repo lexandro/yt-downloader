@@ -36,6 +36,7 @@ import {
   pathExists,
   openPath,
   appendHistory,
+  notify,
 } from "../ipc";
 
 /** Per-könyvtár frissítési meta (sidebar/fejléc jelöléshez). */
@@ -59,6 +60,10 @@ class DownloadsStore {
   // Igaz, amíg megszakítás/szüneteltetés fut: nem indítunk új tételt, a kilépők „cancelled".
   #stopping = false;
   #ready = false;
+  // A futó menet összesítői a sor-vége értesítéshez (Windows notification).
+  #sessionDone = 0;
+  #sessionFailed = 0;
+  #hadActivity = false;
 
   itemsFor(libId: string): MediaItem[] {
     return this.byLib[libId] ?? [];
@@ -436,6 +441,7 @@ class DownloadsStore {
     // Slotfoglalás AZONNAL (resolving + pendingStarts), hogy a párhuzamos indítások ne
     // lépjék túl a limitet, és egy await-közbeni indítás se maradjon ki a leállításból.
     this.#pendingStarts++;
+    this.#hadActivity = true;
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
     try {
       const base = effectiveSettings(config.config, library);
@@ -520,12 +526,32 @@ class DownloadsStore {
       // A leállás akkor zárul, ha már nincs futó ÉS nincs await-közbeni indítás sem.
       if (this.#idle()) {
         this.#stopping = false;
+        this.#resetSession();
         log.add("app", "info", "A letöltés leállítva.");
       }
     } else {
       this.#fillSlots();
-      if (this.#idle()) log.add("app", "info", "A letöltési sor kiürült.");
+      if (this.#idle()) {
+        log.add("app", "info", "A letöltési sor kiürült.");
+        this.#notifyQueueDone();
+      }
     }
+  }
+
+  /** Sor-vége Windows-értesítés (ha engedélyezett és volt tényleges letöltés). */
+  #notifyQueueDone(): void {
+    if (this.#hadActivity && config.config.global.notifications) {
+      const parts = [`${this.#sessionDone} kész`];
+      if (this.#sessionFailed > 0) parts.push(`${this.#sessionFailed} hiba`);
+      void notify("Letöltés befejezve", parts.join(" · "));
+    }
+    this.#resetSession();
+  }
+
+  #resetSession(): void {
+    this.#sessionDone = 0;
+    this.#sessionFailed = 0;
+    this.#hadActivity = false;
   }
 
   #update(libId: string, order: number, patch: Partial<MediaItem>): void {
@@ -536,6 +562,8 @@ class DownloadsStore {
 
   /** Terminális kimenet rögzítése az előzményekbe (best-effort — hibája nem tör UI-t). */
   #record(libId: string, item: MediaItem, outcome: HistoryOutcome, error?: string): void {
+    if (outcome === "completed") this.#sessionDone++;
+    if (outcome === "failed") this.#sessionFailed++;
     const lib = config.config.libraries.find((l) => l.id === libId);
     const entry = historyEntryFor({
       at: new Date().toISOString(),

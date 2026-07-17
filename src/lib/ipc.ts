@@ -8,6 +8,11 @@ import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { readTextFile, writeTextFile, watch } from "@tauri-apps/plugin-fs";
+import {
+  isPermissionGranted,
+  requestPermission,
+  sendNotification,
+} from "@tauri-apps/plugin-notification";
 import type { StorageInfo } from "./core/domain/storage";
 import type { EnvironmentReport } from "./core/environment/types";
 import type { ToolchainSettings } from "./core/domain/settings";
@@ -32,6 +37,37 @@ export function toggleMaximizeWindow(): Promise<void> {
 
 export function closeWindow(): Promise<void> {
   return getCurrentWindow().close();
+}
+
+/** A főablak elrejtése (tálcára) — a tray-ikon menüjéből hozható vissza. */
+export function hideWindow(): Promise<void> {
+  return getCurrentWindow().hide();
+}
+
+/**
+ * Az ablak-bezárási kérés elfogása (X gomb, Alt+F4, tálca-bezárás). Ha a cb
+ * igazat ad vissza, a bezárás megakad (pl. aktív letöltésnél tálcára rejtés).
+ */
+export function onCloseRequested(cb: () => boolean): Promise<() => void> {
+  return getCurrentWindow().onCloseRequested((event) => {
+    if (cb()) event.preventDefault();
+  });
+}
+
+/** A tálcamenü „Globális frissítés" eseménye. A visszatérő fv. leiratkozik. */
+export function onTrayRefresh(cb: () => void): Promise<() => void> {
+  return listen("tray-refresh", () => cb());
+}
+
+/** Windows-értesítés; szükség esetén engedélyt kér. Hibája csendes (nem kritikus). */
+export async function notify(title: string, body: string): Promise<void> {
+  try {
+    let granted = await isPermissionGranted();
+    if (!granted) granted = (await requestPermission()) === "granted";
+    if (granted) sendNotification({ title, body });
+  } catch {
+    // az értesítés kényelmi funkció — a hibája nem érinti a fő működést
+  }
 }
 
 // — Tárolás / adatkönyvtár —

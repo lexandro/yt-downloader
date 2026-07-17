@@ -29,6 +29,7 @@ function normalizeGlobal(raw: unknown): GlobalSettings {
     maxPerLibraryDownloads: int(r.maxPerLibraryDownloads, DEFAULT_GLOBAL.maxPerLibraryDownloads, 0),
     autoRetryFailed: int(r.autoRetryFailed, DEFAULT_GLOBAL.autoRetryFailed, 0),
     fragmentThreads: int(r.fragmentThreads, DEFAULT_GLOBAL.fragmentThreads, 1),
+    notifications: bool(r.notifications, DEFAULT_GLOBAL.notifications),
   };
 }
 
