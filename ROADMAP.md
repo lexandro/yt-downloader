@@ -40,4 +40,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 10. Managed tools — **kész** (verziózott `data/tools/<eszköz>/<verzió>/`, letöltés +
       SHA-256 + működési próba + atomi átváltás, rollback, Eszközkezelő UI; yt-dlp / FFmpeg /
       Deno managed, Node/Python csak detektált rendszer-eszköz marad)
-- [ ] 12. Kényelmi funkciók *(előrehozva)* · 11. Alkalmazásfrissítés *(a legvégén)*
+- [x] 12. Kényelmi funkciók — **kész** (system tray + Windows-értesítések, vágólap-figyelés,
+      URL drag&drop, profil import/export, duplikátum-kereső, időzített frissítés +
+      Windows Feladatütemező integráció)
+- [ ] 11. Alkalmazásfrissítés *(a legvégén — az utolsó hátralévő szakasz)*

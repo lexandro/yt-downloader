@@ -31,6 +31,8 @@ function normalizeGlobal(raw: unknown): GlobalSettings {
     fragmentThreads: int(r.fragmentThreads, DEFAULT_GLOBAL.fragmentThreads, 1),
     notifications: bool(r.notifications, DEFAULT_GLOBAL.notifications),
     watchClipboard: bool(r.watchClipboard, DEFAULT_GLOBAL.watchClipboard),
+    autoRefreshMinutes: int(r.autoRefreshMinutes, DEFAULT_GLOBAL.autoRefreshMinutes, 0),
+    autoRefreshDownload: bool(r.autoRefreshDownload, DEFAULT_GLOBAL.autoRefreshDownload),
   };
 }
 

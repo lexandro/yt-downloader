@@ -29,6 +29,7 @@
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
   import { clipboard } from "$lib/state/clipboard.svelte";
+  import { scheduler } from "$lib/state/scheduler.svelte";
   import { extractHttpUrls } from "$lib/core/urllist/detect";
 
   // A nem-könyvtár nézetek placeholderei (a tartalmuk a jelzett szakaszban készül).
@@ -50,6 +51,11 @@
   $effect(() => {
     if (config.config.global.watchClipboard) clipboard.start();
     else clipboard.stop();
+  });
+
+  // Az app-on belüli időzített frissítés is a beállítást követi.
+  $effect(() => {
+    scheduler.sync(config.config.global.autoRefreshMinutes);
   });
 
   function hasTextDrag(e: DragEvent): boolean {

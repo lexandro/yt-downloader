@@ -231,6 +231,33 @@ export function onManagedProgress(cb: (e: ManagedProgress) => void): Promise<() 
   return listen<ManagedProgress>("managed-progress", (e) => cb(e.payload));
 }
 
+// — Ütemezett frissítés (Windows Task Scheduler) —
+
+/** Létezik-e a napi ütemezett frissítés feladata. */
+export function scheduledTaskExists(): Promise<boolean> {
+  return invoke<boolean>("scheduled_task_exists");
+}
+
+/** Napi ütemezett frissítés létrehozása/átállítása (HH:MM). */
+export function scheduledTaskSet(time: string): Promise<void> {
+  return invoke<void>("scheduled_task_set", { time });
+}
+
+/** Az ütemezett feladat törlése. */
+export function scheduledTaskRemove(): Promise<void> {
+  return invoke<void>("scheduled_task_remove");
+}
+
+/** Az app indítási argumentumai (--scheduled-refresh felismeréséhez). */
+export function launchArgs(): Promise<string[]> {
+  return invoke<string[]>("launch_args");
+}
+
+/** Ütemezett indítás futó app mellett (a single-instance továbbítja eseményként). */
+export function onScheduledRefresh(cb: () => void): Promise<() => void> {
+  return listen("scheduled-refresh", () => cb());
+}
+
 // — Környezetellenőrzés és folyamatkezelés —
 
 /** A letöltési környezet felderítése (toolok, verziók, jogosultságok). */

@@ -2,6 +2,7 @@ mod backup;
 mod data_fs;
 mod managed;
 mod process;
+mod scheduler;
 mod storage;
 mod tools;
 mod tray;
@@ -52,8 +53,13 @@ pub fn run() {
     // egy példány fusson: második indításnál a meglévő ablak kap fókuszt
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            use tauri::Manager;
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            use tauri::{Emitter, Manager};
+            // Ütemezett indítás futó app mellett: nem fókuszálunk, csak frissítünk.
+            if args.iter().any(|a| a == scheduler::SCHEDULED_FLAG) {
+                let _ = app.emit("scheduled-refresh", ());
+                return;
+            }
             if let Some(window) = app.get_webview_window("main") {
                 // Tálcára rejtett ablaknál is: előhozás + fókusz.
                 let _ = window.show();
@@ -99,6 +105,10 @@ pub fn run() {
             managed::managed_install,
             managed::managed_activate,
             managed::managed_remove,
+            scheduler::scheduled_task_exists,
+            scheduler::scheduled_task_set,
+            scheduler::scheduled_task_remove,
+            scheduler::launch_args,
             process::cancel_process,
             process::run_self_test,
             ytdlp::run_ytdlp,

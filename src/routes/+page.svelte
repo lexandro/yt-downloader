@@ -8,7 +8,8 @@
   import { downloads } from "$lib/state/downloads.svelte";
   import { log } from "$lib/state/log.svelte";
   import { applyTheme } from "$lib/theme";
-  import { hideWindow, notify, onCloseRequested, onTrayRefresh } from "$lib/ipc";
+  import { hideWindow, launchArgs, notify, onCloseRequested, onScheduledRefresh, onTrayRefresh } from "$lib/ipc";
+  import { runScheduledRefresh } from "$lib/state/scheduler.svelte";
 
   // Egyszeri jelzés menetenként, hogy az app a tálcán fut tovább.
   let trayHintShown = false;
@@ -35,6 +36,10 @@
     onTrayRefresh(() => void downloads.runGlobalRefresh())
       .then((u) => unlisteners.push(u))
       .catch(() => {});
+    // Ütemezett indítás futó app mellett (a second instance eseménye).
+    onScheduledRefresh(() => void runScheduledRefresh("Task Scheduler"))
+      .then((u) => unlisteners.push(u))
+      .catch(() => {});
 
     void (async () => {
       // A tárolási mód/adatkönyvtár feloldása, majd config betöltés + fájlfigyelés.
@@ -45,6 +50,9 @@
       if (storage.info?.dataDir) void config.startWatching(storage.info.dataDir);
       // A letöltési környezet ellenőrzése — nem blokkoló, a UI közben használható.
       void environment.check();
+      // Ütemezett indításnál (Task Scheduler --scheduled-refresh) automatikus frissítés.
+      const args = await launchArgs().catch(() => [] as string[]);
+      if (args.includes("--scheduled-refresh")) void runScheduledRefresh("Task Scheduler");
     })();
 
     return () => {

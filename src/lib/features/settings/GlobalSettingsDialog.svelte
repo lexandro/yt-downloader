@@ -4,7 +4,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { config } from "$lib/state/config.svelte";
   import { storage } from "$lib/state/storage.svelte";
-  import { pickFolder } from "$lib/ipc";
+  import { pickFolder, scheduledTaskExists, scheduledTaskSet, scheduledTaskRemove, messageDialog } from "$lib/ipc";
   import { applyTheme } from "$lib/theme";
   import { hu } from "$lib/core/text/hu";
   import type { Theme } from "$lib/core/domain/settings";
@@ -17,6 +17,36 @@
   let autoRetryFailed = $state(config.config.global.autoRetryFailed);
   let notifications = $state(config.config.global.notifications);
   let watchClipboard = $state(config.config.global.watchClipboard);
+  let autoRefreshMinutes = $state(config.config.global.autoRefreshMinutes);
+  let autoRefreshDownload = $state(config.config.global.autoRefreshDownload);
+
+  // Task Scheduler állapot: az igazságforrás a feladat léte (nem a config).
+  let taskExists = $state(false);
+  let taskTime = $state("06:00");
+  void scheduledTaskExists().then((v) => (taskExists = v)).catch(() => {});
+
+  async function toggleTask(): Promise<void> {
+    try {
+      if (taskExists) {
+        await scheduledTaskRemove();
+        taskExists = false;
+      } else {
+        await scheduledTaskSet(taskTime);
+        taskExists = true;
+      }
+    } catch (e) {
+      await messageDialog(String(e), "Ütemezett feladat");
+    }
+  }
+
+  async function retimeTask(): Promise<void> {
+    if (!taskExists) return;
+    try {
+      await scheduledTaskSet(taskTime);
+    } catch (e) {
+      await messageDialog(String(e), "Ütemezett feladat");
+    }
+  }
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -48,6 +78,8 @@
       autoRetryFailed: autoRetry,
       notifications,
       watchClipboard,
+      autoRefreshMinutes: Math.max(0, Math.min(1440, Math.trunc(Number(autoRefreshMinutes) || 0))),
+      autoRefreshDownload,
     });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
@@ -107,6 +139,26 @@
     <button class="sw" class:on={watchClipboard} aria-pressed={watchClipboard} aria-label="Vágólap-figyelés" onclick={() => (watchClipboard = !watchClipboard)}></button>
   </div>
 
+  <div class="set-sec">Ütemezett frissítés</div>
+  <div class="setrow">
+    <div><div class="lbl">Időzített frissítés (perc)</div><div class="hint">Az app futása alatt ennyi percenként frissíti az összes könyvtárat. 0 = kikapcsolva.</div></div>
+    <input class="input" type="number" min="0" max="1440" bind:value={autoRefreshMinutes} style="max-width:120px" />
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Új elemek automatikus letöltése</div><div class="hint">Időzített/ütemezett frissítésnél az új elemek le is töltődnek.</div></div>
+    <button class="sw" class:on={autoRefreshDownload} aria-pressed={autoRefreshDownload} aria-label="Új elemek automatikus letöltése" onclick={() => (autoRefreshDownload = !autoRefreshDownload)}></button>
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Napi frissítés (Windows Feladatütemező)</div><div class="hint">Az appot naponta a megadott időben elindítja és frissít — akkor is, ha épp nem fut. Azonnal érvényes (nem a Mentés menti).</div></div>
+    <div class="row">
+      <input class="input" type="time" bind:value={taskTime} onchange={retimeTask} style="max-width:120px" />
+      <button class="btn outline sm" onclick={toggleTask}>
+        {taskExists ? "Kikapcsolás" : "Bekapcsolás"}
+      </button>
+      {#if taskExists}<span class="taskon">Aktív</span>{/if}
+    </div>
+  </div>
+
   <div class="set-sec">Tárolás</div>
   <div class="setrow">
     <div><div class="lbl">Tárolási mód</div></div>
@@ -137,5 +189,11 @@
     align-items: center;
     gap: 12px;
     font-size: 14px;
+  }
+  .taskon {
+    align-self: center;
+    font-size: 12px;
+    color: var(--color-accent-700);
+    font-weight: 600;
   }
 </style>

@@ -17,6 +17,10 @@ export type GlobalSettings = {
   notifications: boolean;
   /** Vágólap-figyelés: másolt URL-nél nem tolakodó hozzáadás-ajánló. */
   watchClipboard: boolean;
+  /** App-on belüli időzített globális frissítés percenként; 0 = kikapcsolva. */
+  autoRefreshMinutes: number;
+  /** Időzített/ütemezett frissítésnél az új elemek automatikus letöltése is. */
+  autoRefreshDownload: boolean;
 };
 
 /** Eszköz-elérési utak; üres = automatikus feloldás (explicit → tools/ → PATH → python -m). */

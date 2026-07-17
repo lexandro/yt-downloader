@@ -142,6 +142,25 @@ hogy a release-folyamat már a teljes funkciókészletre épüljön.
   telepített verziók listája (aktiválás = rollback, törlés megerősítéssel); sikeres
   művelet után automatikus környezet-újraellenőrzés.
 
+### 12. Kényelmi funkciók — KÉSZ (4 részben, a 11. elé hozva)
+- **12/1 (tray + értesítések):** tálcaikon (Megnyitás / Globális frissítés / Kilépés,
+  dupla katt = előhozás); bezárási viselkedés (felhasználói döntés): az X normál kilépés,
+  de AKTÍV letöltésnél tálcára rejt — a letöltés nem szakad meg, egyszeri értesítés jelzi.
+  Sor-vége értesítés menet-számlálókkal; `notifications` globális kapcsoló.
+- **12/2 (vágólap + drag&drop):** `watchClipboard` (alapból KI) — 2 mp-es poll, másolt
+  URL-nél hozzáadás-ajánló banner (automatikus hozzáadás NINCS); URL drag&drop az ablakra
+  a kijelölt URL-listás könyvtárba (`dragDropEnabled:false` a HTML5-drophoz);
+  `extractHttpUrls` + `appendUrls` tiszta core tesztekkel.
+- **12/3 (profil-transzfer + duplikátumok):** hordozható profil-JSON export/import
+  (normalizálás-alapú validálás, friss id); duplikátum-kereső (videoId-kulcs, URL-fallback,
+  könyvtárak közt és belül) a Tools-menüből, hálózatmentes `primeFromCache` betöltéssel;
+  a „Függőségek kezelése" menüpont az Eszközkezelőt nyitja.
+- **12/4 (ütemezés):** app-on belüli időzített frissítés (`autoRefreshMinutes`, 0=ki;
+  `autoRefreshDownload` az új elemek letöltéséhez); Windows Feladatütemező integráció —
+  napi `schtasks`-feladat a saját exe-vel `--scheduled-refresh` flaggel, futó app mellett
+  a single-instance eseményként továbbítja; a feladat léte az igazságforrás (exit code,
+  nincs lokalizált output-parzolás).
+
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.
   Új profil-mezők (mind additív, no-op alapon): `cookieSource`/`cookieBrowser`/`cookieFile`,
