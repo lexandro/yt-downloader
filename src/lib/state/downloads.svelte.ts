@@ -389,6 +389,30 @@ class DownloadsStore {
     this.#fillSlots();
   }
 
+  /**
+   * Hálózatmentes betöltés a duplikátum-kereséshez: ha a könyvtár még nincs
+   * memóriában, a mentett cache-t tölti be; cache nélküli URL-listánál a
+   * forrásfájlból épít tételeket (videoId az URL-ből — metaadat-lekérés nélkül).
+   */
+  async primeFromCache(library: LibraryConfig): Promise<void> {
+    if (this.byLib[library.id]) return;
+    const cached = this.#parseCache(await readLibraryCache(library.id).catch(() => null));
+    if (cached.length > 0) {
+      this.byLib[library.id] = cached;
+      return;
+    }
+    if (library.sourceType === "url-list") {
+      const text = (await readSourceList(library.id).catch(() => null)) ?? "";
+      this.byLib[library.id] = extractUrls(parseUrlList(text)).map((url, i) => ({
+        order: i + 1,
+        url,
+        title: url,
+        state: "pending" as const,
+        videoId: extractYouTubeId(url) ?? undefined,
+      }));
+    }
+  }
+
   /** URL-ek hozzáfűzése egy URL-listás könyvtárhoz (drag&drop / vágólap-ajánló). */
   async addUrls(library: LibraryConfig, urls: string[]): Promise<number> {
     if (library.sourceType !== "url-list" || urls.length === 0) return 0;

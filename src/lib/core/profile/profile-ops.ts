@@ -43,6 +43,23 @@ export function createProfile(
   return { config: { ...config, profiles: [...config.profiles, profile] }, profile };
 }
 
+/** Importált (már normalizált) profil felvétele egyedi profilként, friss id-val. */
+export function importProfile(
+  config: AppConfig,
+  name: string,
+  settings: ProfileSettings,
+  suffix: string,
+): { config: AppConfig; profile: Profile } {
+  const id = generateProfileId(name, profileIds(config), suffix);
+  const profile: Profile = {
+    id,
+    name: name.trim() || "Importált profil",
+    builtin: false,
+    settings: { ...settings },
+  };
+  return { config: { ...config, profiles: [...config.profiles, profile] }, profile };
+}
+
 /** Bármely profil másolása egyedi (nem beépített) profillá, közvetlenül az eredeti után. */
 export function duplicateProfile(
   config: AppConfig,

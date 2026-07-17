@@ -121,7 +121,9 @@
       items: [
         { label: "Környezeti állapot", run: () => ui.setView("environment") },
         { label: "Napló megnyitása", run: () => ui.setView("log") },
-        { label: "Függőségek kezelése", disabled: true },
+        { label: "Eszközkezelő (managed tools)…", run: () => (ui.toolsManagerOpen = true) },
+        { sep: true },
+        { label: "Duplikátumok keresése…", run: () => (ui.duplicatesOpen = true) },
       ],
     },
     {

@@ -45,6 +45,8 @@ class UiState {
   redownloadOrder = $state<number | null>(null);
   /** Az Eszközkezelő (managed tools) dialóg nyitva van-e. */
   toolsManagerOpen = $state(false);
+  /** A duplikátum-kereső dialóg nyitva van-e. */
+  duplicatesOpen = $state(false);
   libMenu = $state<LibContextMenu | null>(null);
   mediaMenu = $state<MediaContextMenu | null>(null);
 

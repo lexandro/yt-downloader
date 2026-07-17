@@ -11,6 +11,7 @@ import { emptyConfig } from "../core/config/defaults";
 import { classifyReload } from "../core/config/reload";
 import * as ops from "../core/library/library-ops";
 import * as profileOps from "../core/profile/profile-ops";
+import { parseProfileImport, serializeProfileExport } from "../core/profile/transfer";
 import type { ProfileSettings } from "../core/domain/profile";
 import type { DeleteProfileResult } from "../core/profile/profile-ops";
 import {
@@ -219,6 +220,29 @@ class ConfigStore {
   async setDefaultProfile(id: string): Promise<void> {
     this.config = profileOps.setDefaultProfile(this.config, id);
     await this.persist();
+  }
+
+  /** Egy profil exportált JSON-szövege, vagy null, ha a profil nem létezik. */
+  exportProfileText(id: string): string | null {
+    const profile = this.config.profiles.find((p) => p.id === id);
+    return profile ? serializeProfileExport(profile) : null;
+  }
+
+  /** Profil importálása JSON-szövegből; sikernél az új profil id-ját adja. */
+  async importProfileFromText(
+    text: string,
+  ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
+    const parsed = parseProfileImport(text);
+    if (!parsed.ok) return parsed;
+    const { config, profile } = profileOps.importProfile(
+      this.config,
+      parsed.name,
+      parsed.settings,
+      randomSuffix(),
+    );
+    this.config = config;
+    await this.persist();
+    return { ok: true, id: profile.id };
   }
 }
 

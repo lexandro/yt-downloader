@@ -3,8 +3,10 @@
   import ProfileSettingsDialog from "./ProfileSettingsDialog.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { config } from "$lib/state/config.svelte";
-  import { confirmDialog } from "$lib/ipc";
+  import { confirmDialog, messageDialog, pickFile, pickSavePath, readFile, writeFile } from "$lib/ipc";
   import { profileInUseCount } from "$lib/core/profile/profile-ops";
+  import { slugify } from "$lib/core/library/library-ops";
+  import { log } from "$lib/state/log.svelte";
 
   const profiles = $derived(config.config.profiles);
   const defaultId = $derived(config.config.global.defaultProfileId);
@@ -27,6 +29,36 @@
     const ok = await confirmDialog(`Biztosan törlöd a(z) „${name}" profilt?`, "Profil törlése");
     if (ok) await config.deleteProfile(id);
   }
+
+  /** Egy profil exportálása JSON-fájlba (az id/builtin nélkül — hordozható). */
+  async function exportProfile(id: string, name: string): Promise<void> {
+    const text = config.exportProfileText(id);
+    if (!text) return;
+    const dest = await pickSavePath(`${slugify(name) || "profil"}.profile.json`);
+    if (!dest) return;
+    try {
+      await writeFile(dest, text);
+      log.add("app", "info", `Profil exportálva: ${name} → ${dest}`);
+    } catch {
+      log.add("app", "error", "A profil exportálása nem sikerült.");
+    }
+  }
+
+  /** Profil importálása JSON-fájlból; egyedi profilként, friss id-val jön létre. */
+  async function importProfile(): Promise<void> {
+    const src = await pickFile([{ name: "Profil JSON", extensions: ["json"] }]);
+    if (!src) return;
+    try {
+      const result = await config.importProfileFromText(await readFile(src));
+      if (result.ok) {
+        log.add("app", "info", "Profil importálva.");
+      } else {
+        await messageDialog(result.error, "A profil importálása sikertelen");
+      }
+    } catch {
+      await messageDialog("A fájl nem olvasható.", "A profil importálása sikertelen");
+    }
+  }
 </script>
 
 <div class="view">
@@ -35,7 +67,10 @@
       <h1>Profilok</h1>
       <p class="sub">A letöltési profilok megosztott beállítások; a könyvtárak ezekből öröklődnek.</p>
     </div>
-    <button class="btn prim sm" onclick={newProfile}><Icon name="folder-plus" />Új profil</button>
+    <div class="headacts">
+      <button class="btn outline sm" onclick={importProfile}><Icon name="download" />Importálás</button>
+      <button class="btn prim sm" onclick={newProfile}><Icon name="folder-plus" />Új profil</button>
+    </div>
   </div>
 
   <div class="list">
@@ -58,6 +93,7 @@
           {#if p.id !== defaultId}
             <button class="btn sm" onclick={() => config.setDefaultProfile(p.id)}>Alapértelmezetté</button>
           {/if}
+          <button class="btn outline sm" onclick={() => exportProfile(p.id, p.name)}><Icon name="external-link" />Exportálás</button>
           {#if p.builtin}
             <button class="btn outline sm" onclick={() => duplicate(p.id)}><Icon name="link-2" />Másolás</button>
           {:else}
@@ -154,6 +190,11 @@
     border-color: var(--color-accent);
   }
   .acts {
+    display: flex;
+    gap: 8px;
+    flex: none;
+  }
+  .headacts {
     display: flex;
     gap: 8px;
     flex: none;

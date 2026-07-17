@@ -12,6 +12,7 @@
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import GlobalRefreshDialog from "$lib/features/library/GlobalRefreshDialog.svelte";
   import RedownloadFormatDialog from "$lib/features/library/RedownloadFormatDialog.svelte";
+  import DuplicatesDialog from "$lib/features/library/DuplicatesDialog.svelte";
   import LibrarySettingsDialog from "$lib/features/settings/LibrarySettingsDialog.svelte";
   import GlobalSettingsDialog from "$lib/features/settings/GlobalSettingsDialog.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
@@ -147,6 +148,9 @@
   {/if}
   {#if ui.toolsManagerOpen}
     <ToolsManagerDialog />
+  {/if}
+  {#if ui.duplicatesOpen}
+    <DuplicatesDialog />
   {/if}
   {#if ui.settingsLib}
     <LibrarySettingsDialog libId={ui.settingsLib} />
