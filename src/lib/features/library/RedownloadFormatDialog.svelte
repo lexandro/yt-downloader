@@ -8,6 +8,7 @@
   import { media } from "$lib/state/media.svelte";
   import { effectiveSettings } from "$lib/core/config/effective";
   import { DEFAULT_PROFILE_SETTINGS } from "$lib/core/config/defaults";
+  import { AUDIO_FORMATS, AUDIO_QUALITY, VIDEO_QUALITY } from "$lib/features/settings/format-options";
   import type { FormatOverride } from "$lib/core/domain/media";
   import type { ContentType } from "$lib/core/domain/profile";
 
@@ -27,30 +28,6 @@
     audioQuality: eff.audioQuality,
     videoQuality: eff.videoQuality,
   });
-
-  // Feliratok a BasicSettingsFields-szel összhangban (preset-készlet, más kontextus).
-  const AUDIO_FORMATS = [
-    { v: "mp3", l: "MP3" },
-    { v: "m4a", l: "M4A" },
-    { v: "opus", l: "Opus" },
-    { v: "original", l: "Eredeti hangformátum" },
-  ] as const;
-  const AUDIO_QUALITY = [
-    { v: "best", l: "Legjobb" },
-    { v: "high", l: "Kiváló" },
-    { v: "good", l: "Jó" },
-    { v: "economy", l: "Takarékos" },
-  ] as const;
-  const VIDEO_QUALITY = [
-    { v: "best", l: "Legjobb" },
-    { v: "2160", l: "Maximum 2160p" },
-    { v: "1440", l: "Maximum 1440p" },
-    { v: "1080", l: "Maximum 1080p" },
-    { v: "720", l: "Maximum 720p" },
-    { v: "480", l: "Maximum 480p" },
-    { v: "mp4-compat", l: "Kompatibilis MP4" },
-    { v: "small", l: "Kis fájlméret" },
-  ] as const;
 
   function close(): void {
     ui.redownloadOrder = null;

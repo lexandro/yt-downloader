@@ -1,41 +1,12 @@
 <script lang="ts">
   import { filenamePreview } from "$lib/core/naming/preview";
+  import { AUDIO_FORMATS, AUDIO_QUALITY, VIDEO_QUALITY, FILENAME_STYLES } from "./format-options";
   import type { ProfileSettings, ContentType } from "$lib/core/domain/profile";
 
   // A szülő reaktív ($state) beállítás-proxyja; a mezőket közvetlenül írjuk.
   let { s }: { s: ProfileSettings } = $props();
 
   const preview = $derived(filenamePreview(s));
-
-  const AUDIO_FORMATS = [
-    { v: "mp3", l: "MP3" },
-    { v: "m4a", l: "M4A" },
-    { v: "opus", l: "Opus" },
-    { v: "original", l: "Eredeti hangformátum" },
-  ] as const;
-  const AUDIO_QUALITY = [
-    { v: "best", l: "Legjobb" },
-    { v: "high", l: "Kiváló" },
-    { v: "good", l: "Jó" },
-    { v: "economy", l: "Takarékos" },
-  ] as const;
-  const VIDEO_QUALITY = [
-    { v: "best", l: "Legjobb" },
-    { v: "2160", l: "Maximum 2160p" },
-    { v: "1440", l: "Maximum 1440p" },
-    { v: "1080", l: "Maximum 1080p" },
-    { v: "720", l: "Maximum 720p" },
-    { v: "480", l: "Maximum 480p" },
-    { v: "mp4-compat", l: "Kompatibilis MP4" },
-    { v: "small", l: "Kis fájlméret" },
-  ] as const;
-  const FILENAME_STYLES = [
-    { v: "title", l: "Csak cím" },
-    { v: "index-title", l: "Sorszám és cím" },
-    { v: "artist-title", l: "Előadó és cím" },
-    { v: "playlist-title", l: "Playlist-sorszám és cím" },
-    { v: "custom", l: "Egyedi sablon" },
-  ] as const;
 </script>
 
 <div class="set-sec">Formátum és minőség</div>

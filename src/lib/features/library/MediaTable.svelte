@@ -129,32 +129,8 @@
 </table>
 
 <style>
-  .dtable {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
-  .dtable th {
-    position: sticky;
-    top: 0;
-    background: var(--color-surface);
-    text-align: left;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 10.5px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--color-neutral-700);
-    padding: 9px 12px;
-    border-bottom: 2px solid var(--color-divider);
-    white-space: nowrap;
-    z-index: 1;
-  }
-  .dtable td {
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--color-divider);
-    vertical-align: middle;
-  }
+  /* A táblázat alapjai (th/td/hover/cnum/ctitle/cdim) a globális .dtable-ből
+     jönnek (app.css) — itt csak a médiatábla-specifikus kiegészítések. */
   .dtable tbody tr {
     cursor: pointer;
   }
@@ -164,32 +140,11 @@
   .dtable tbody tr.dragover td {
     border-top: 2px solid var(--color-accent);
   }
-  .dtable tbody tr:hover {
-    background: color-mix(in srgb, var(--color-text) 4%, transparent);
-  }
   .dtable tbody tr.sel {
     background: color-mix(in srgb, var(--color-accent) 9%, transparent);
   }
   .dtable tbody tr.sel:hover {
     background: color-mix(in srgb, var(--color-accent) 13%, transparent);
-  }
-  .cnum {
-    color: var(--color-neutral-500);
-    font-variant-numeric: tabular-nums;
-    width: 38px;
-  }
-  .ctitle {
-    font-weight: 600;
-    color: var(--color-text);
-    max-width: 380px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .cdim {
-    color: var(--color-neutral-600);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
   }
   .as-btn {
     background: transparent;

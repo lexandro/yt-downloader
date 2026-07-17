@@ -67,7 +67,7 @@
         <p>{hu.history.empty}</p>
       </div>
     {:else}
-      <table class="htable">
+      <table class="dtable">
         <thead>
           <tr>
             <th style="width:150px">{hu.history.colTime}</th>
@@ -147,47 +147,7 @@
     flex: 1;
     overflow: auto;
   }
-  .htable {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13.5px;
-  }
-  .htable th {
-    position: sticky;
-    top: 0;
-    background: var(--color-surface);
-    text-align: left;
-    font-family: var(--font-heading);
-    font-weight: 700;
-    font-size: 10.5px;
-    letter-spacing: 0.07em;
-    text-transform: uppercase;
-    color: var(--color-neutral-700);
-    padding: 9px 12px;
-    border-bottom: 2px solid var(--color-divider);
-    white-space: nowrap;
-    z-index: 1;
-  }
-  .htable td {
-    padding: 9px 12px;
-    border-bottom: 1px solid var(--color-divider);
-    vertical-align: middle;
-  }
-  .htable tbody tr:hover {
-    background: color-mix(in srgb, var(--color-text) 4%, transparent);
-  }
-  .ctitle {
-    font-weight: 600;
-    max-width: 380px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .cdim {
-    color: var(--color-neutral-600);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
+  /* A táblázat alapjai a globális .dtable-ből jönnek (app.css). */
   .iconbtn {
     display: inline-flex;
     align-items: center;
