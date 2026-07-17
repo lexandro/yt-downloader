@@ -93,8 +93,12 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   „Haladó beállítások" lenyíló a `LibrarySettingsDialog`-ban (már testreszabott haladó
   beállításnál nyitva indul — `core/config/advanced-keys`), cookie-fájl tallózó, egyedi
   argumentumok textarea `tokenizeArgs`/`argsToText`-tel. Chevron ikonok az Icon-regiszterbe.
-- **7/3b. rész (UI):** profilkezelés — profil-CRUD core (`profile-ops`) + config-store metódusok +
-  Profilok nézet (létrehozás/átnevezés/másolás/törlés, alapértelmezett profil).
+- **7/3b. rész — KÉSZ (UI):** profilkezelés. `core/profile/profile-ops` (create/duplicate/rename/
+  updateSettings/delete/setDefault + `profileInUseCount`) — **beépített profilok védettek**
+  (csak másolhatók), **használatban lévő profil törlése blokkolt**. Config-store metódusok,
+  `ProfilesView` (a placeholder helyett), `ProfileSettingsDialog`, és az alap mezők közös
+  `BasicSettingsFields` komponensbe emelve (a könyvtár- és profil-dialog is ezt használja).
+  Teljes vitest-lefedettség a core-ra.
 
 ## Ellenőrzőlista minden szakasz végén
 `bun run typecheck` · `bun run test` · `bun run build` · `cargo fmt --check` ·

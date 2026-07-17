@@ -10,6 +10,9 @@ import { serializeConfig } from "../core/config/serialize";
 import { emptyConfig } from "../core/config/defaults";
 import { classifyReload } from "../core/config/reload";
 import * as ops from "../core/library/library-ops";
+import * as profileOps from "../core/profile/profile-ops";
+import type { ProfileSettings } from "../core/domain/profile";
+import type { DeleteProfileResult } from "../core/profile/profile-ops";
 import {
   readConfig,
   writeConfig,
@@ -177,6 +180,44 @@ class ConfigStore {
   /** Globális beállítások módosítása és mentése. */
   async updateGlobal(patch: Partial<AppConfig["global"]>): Promise<void> {
     this.config = { ...this.config, global: { ...this.config.global, ...patch } };
+    await this.persist();
+  }
+
+  async createProfile(name: string): Promise<string> {
+    const { config, profile } = profileOps.createProfile(this.config, name, randomSuffix());
+    this.config = config;
+    await this.persist();
+    return profile.id;
+  }
+
+  async duplicateProfile(id: string): Promise<string | null> {
+    const res = profileOps.duplicateProfile(this.config, id, randomSuffix());
+    if (!res) return null;
+    this.config = res.config;
+    await this.persist();
+    return res.profile.id;
+  }
+
+  /** Profil név + beállítások mentése EGY íróművelettel (nem két külön persist). */
+  async saveProfile(id: string, name: string, settings: ProfileSettings): Promise<void> {
+    let cfg = profileOps.renameProfile(this.config, id, name);
+    cfg = profileOps.updateProfileSettings(cfg, id, settings);
+    this.config = cfg;
+    await this.persist();
+  }
+
+  /** Törlés — a védett/használatban lévő eseteket az eredmény jelzi (nincs csendes bukás). */
+  async deleteProfile(id: string): Promise<DeleteProfileResult> {
+    const res = profileOps.deleteProfile(this.config, id);
+    if (res.ok) {
+      this.config = res.config;
+      await this.persist();
+    }
+    return res;
+  }
+
+  async setDefaultProfile(id: string): Promise<void> {
+    this.config = profileOps.setDefaultProfile(this.config, id);
     await this.persist();
   }
 }

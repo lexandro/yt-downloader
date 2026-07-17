@@ -37,6 +37,10 @@ class UiState {
   settingsLib = $state<string | null>(null);
   /** A globális beállítások nézet nyitva van-e. */
   globalSettingsOpen = $state(false);
+  /** A profil-beállítások modál megnyitott profiljának id-je, vagy null. */
+  settingsProfile = $state<string | null>(null);
+  /** Igaz, ha a megnyitott profil frissen jött létre (Mégse → törlés, nincs árva profil). */
+  settingsProfileNew = $state(false);
   libMenu = $state<LibContextMenu | null>(null);
   mediaMenu = $state<MediaContextMenu | null>(null);
 
