@@ -6,6 +6,7 @@
   import { orderedLibraries } from "$lib/core/library/library-ops";
   import { config } from "$lib/state/config.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { ui } from "$lib/state/ui.svelte";
 
@@ -13,13 +14,13 @@
   // keresés a nem megnyitott könyvtárakat is lássa — playlist-lekérés NEM indul.
   let primed = $state(false);
   void (async () => {
-    for (const lib of orderedLibraries(config.config)) await downloads.primeFromCache(lib);
+    for (const lib of orderedLibraries(config.config)) await media.primeFromCache(lib);
     primed = true;
   })();
 
   const groups = $derived(
     findDuplicateMedia(
-      downloads.byLib,
+      media.byLib,
       Object.fromEntries(config.config.libraries.map((l) => [l.id, l.name])),
     ),
   );

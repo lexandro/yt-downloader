@@ -5,6 +5,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { environment } from "$lib/state/environment.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import type { Library } from "$lib/core/domain/library";
 
   let { library }: { library: Library } = $props();
@@ -13,8 +14,8 @@
   const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
 
   const isDownloading = $derived(downloads.isDownloading(library.id));
-  const hasFailed = $derived(downloads.itemsFor(library.id).some((i) => i.state === "failed"));
-  const meta = $derived(downloads.metaFor(library.id));
+  const hasFailed = $derived(media.itemsFor(library.id).some((i) => i.state === "failed"));
+  const meta = $derived(media.metaFor(library.id));
 
   function openInExplorer(): void {
     if (library.targetFolder) void openPath(library.targetFolder).catch(() => {});
@@ -88,7 +89,7 @@
         <Icon name="download" />{hu.libraryHeader.downloadNew}
       </button>
     {/if}
-    <button class="btn outline sm" onclick={() => downloads.loadLibrary(library, true)}>
+    <button class="btn outline sm" onclick={() => media.loadLibrary(library, true)}>
       <Icon name="refresh-cw" />{hu.libraryHeader.refresh}
     </button>
     {#if hasFailed}

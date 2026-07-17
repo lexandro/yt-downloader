@@ -5,6 +5,7 @@
   import { ui } from "$lib/state/ui.svelte";
   import { config } from "$lib/state/config.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { readSourceList, writeSourceList } from "$lib/ipc";
   import { parseUrlList, extractUrls, normalizePaste, findDuplicateUrls, urlsToLines, serializeUrlList } from "$lib/core/urllist/url-list";
 
@@ -88,7 +89,7 @@
       // „paste → Mentés" (a Hozzáadás kihagyásával) se vesszen el.
       const finalUrls = [...urls, ...dedupeAgainstExisting(normalizePaste(draft)).added];
       await writeSourceList(libId, serializeUrlList(urlsToLines(finalUrls)));
-      if (library) await downloads.loadLibrary(library, true);
+      if (library) await media.loadLibrary(library, true);
       ui.urlEditorLib = null;
     } catch {
       // a hiba a naplóba kerül; a szerkesztő nyitva marad

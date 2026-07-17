@@ -4,6 +4,7 @@
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { storage } from "$lib/state/storage.svelte";
   import { update } from "$lib/state/update.svelte";
   import { applyTheme } from "$lib/theme";
@@ -93,7 +94,7 @@
         { sep: true },
         {
           label: "Frissítés",
-          run: () => libraries.selected && void downloads.refreshLibrary(libraries.selected),
+          run: () => libraries.selected && void media.refreshLibrary(libraries.selected),
           disabled: noSel,
         },
       ],

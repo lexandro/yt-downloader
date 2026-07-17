@@ -6,6 +6,7 @@
 import { orderedLibraries } from "../core/library/library-ops";
 import { config } from "./config.svelte";
 import { downloads } from "./downloads.svelte";
+import { media } from "./media.svelte";
 import { log } from "./log.svelte";
 
 class SchedulerStore {
@@ -38,7 +39,7 @@ export async function runScheduledRefresh(source: string): Promise<void> {
   if (config.config.global.autoRefreshDownload) {
     await downloads.refreshAndDownload(libs);
   } else {
-    await downloads.refreshMany(libs);
+    await media.refreshMany(libs);
   }
 }
 

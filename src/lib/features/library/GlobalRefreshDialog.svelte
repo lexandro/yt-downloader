@@ -4,14 +4,15 @@
   import Icon from "$lib/components/Icon.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { environment } from "$lib/state/environment.svelte";
 
   // A modál megnyitásakor lefuttatjuk a globális frissítést (ha még nincs eredmény).
   onMount(() => {
-    if (!downloads.refreshSummary && !downloads.refreshing) void downloads.runGlobalRefresh();
+    if (!media.refreshSummary && !media.refreshing) void media.runGlobalRefresh();
   });
 
-  const summary = $derived(downloads.refreshSummary ?? []);
+  const summary = $derived(media.refreshSummary ?? []);
   const totalNew = $derived(summary.reduce((n, s) => n + s.newCount, 0));
   const upToDate = $derived(summary.filter((s) => s.newCount === 0 && !s.error).length);
   const errored = $derived(summary.filter((s) => s.error).length);
@@ -29,7 +30,7 @@
   size="lg"
   onClose={() => (ui.globalRefreshOpen = false)}
 >
-  {#if downloads.refreshing}
+  {#if media.refreshing}
     <div class="loading"><Icon name="loader" size={18} spin />A könyvtárak frissítése folyamatban…</div>
   {/if}
 
@@ -61,7 +62,7 @@
     <button class="btn outline sm" onclick={() => (ui.globalRefreshOpen = false)}>Bezárás</button>
     <button
       class="btn prim sm"
-      disabled={totalNew === 0 || !environment.canDownload || downloads.refreshing}
+      disabled={totalNew === 0 || !environment.canDownload || media.refreshing}
       onclick={downloadAll}
     >
       <Icon name="download" />Mind letöltése

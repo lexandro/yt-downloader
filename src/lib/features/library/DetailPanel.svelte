@@ -5,12 +5,13 @@
   import { ui } from "$lib/state/ui.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { openExternalUrl } from "$lib/ipc";
 
   const library = $derived(libraries.selected);
   const item = $derived(
     library && ui.selectedItemOrder !== null
-      ? downloads.itemsFor(library.id).find((i) => i.order === ui.selectedItemOrder) ?? null
+      ? media.itemsFor(library.id).find((i) => i.order === ui.selectedItemOrder) ?? null
       : null,
   );
 </script>
@@ -50,7 +51,7 @@
       {/if}
 
       <div class="acts">
-        <button class="btn outline sm" onclick={() => item.outputPath && downloads.openFile(item)} disabled={!item.outputPath}>
+        <button class="btn outline sm" onclick={() => item.outputPath && media.openFile(item)} disabled={!item.outputPath}>
           <Icon name="play" />Fájl megnyitása
         </button>
         <button class="btn outline sm" onclick={() => void openExternalUrl(item.url).catch(() => {})}>

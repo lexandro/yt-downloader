@@ -28,6 +28,7 @@
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { clipboard } from "$lib/state/clipboard.svelte";
   import { scheduler } from "$lib/state/scheduler.svelte";
   import { update } from "$lib/state/update.svelte";
@@ -79,14 +80,14 @@
     const urls = extractHttpUrls(text);
     if (urls.length > 0) {
       e.preventDefault();
-      void downloads.addUrls(urlTarget, urls);
+      void media.addUrls(urlTarget, urls);
     }
   }
 
   function acceptClipboard(): void {
     const urls = clipboard.suggestion;
     clipboard.dismiss();
-    if (urlTarget && urls) void downloads.addUrls(urlTarget, urls);
+    if (urlTarget && urls) void media.addUrls(urlTarget, urls);
   }
 </script>
 

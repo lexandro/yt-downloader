@@ -5,6 +5,7 @@
   import { config } from "$lib/state/config.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { effectiveSettings } from "$lib/core/config/effective";
   import { DEFAULT_PROFILE_SETTINGS } from "$lib/core/config/defaults";
   import type { FormatOverride } from "$lib/core/domain/media";
@@ -14,7 +15,7 @@
 
   const library = libraries.selected;
   const item = library
-    ? (downloads.itemsFor(library.id).find((i) => i.order === order) ?? null)
+    ? (media.itemsFor(library.id).find((i) => i.order === order) ?? null)
     : null;
 
   // A választás az effektív (profil + override) beállításokból indul — innen

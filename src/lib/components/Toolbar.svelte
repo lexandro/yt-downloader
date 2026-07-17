@@ -5,6 +5,7 @@
   import { environment } from "$lib/state/environment.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { config } from "$lib/state/config.svelte";
   import { orderedLibraries } from "$lib/core/library/library-ops";
 
@@ -33,7 +34,7 @@
   }
 
   function refreshOnly(): void {
-    void downloads.refreshMany(scopedLibraries());
+    void media.refreshMany(scopedLibraries());
   }
 
   function startSelected(): void {

@@ -6,6 +6,7 @@
   import { libraries } from "$lib/state/libraries.svelte";
   import { environment } from "$lib/state/environment.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { log } from "$lib/state/log.svelte";
   import { applyTheme } from "$lib/theme";
   import { hideWindow, launchArgs, notify, onCloseRequested, onScheduledRefresh, onTrayRefresh } from "$lib/ipc";
@@ -34,7 +35,7 @@
       .then((u) => unlisteners.push(u))
       .catch(() => {});
     // Tálcamenü: globális frissítés.
-    onTrayRefresh(() => void downloads.runGlobalRefresh())
+    onTrayRefresh(() => void media.runGlobalRefresh())
       .then((u) => unlisteners.push(u))
       .catch(() => {});
     // Ütemezett indítás futó app mellett (a second instance eseménye).

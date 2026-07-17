@@ -5,15 +5,16 @@
 import type { Library, LibraryConfig, LibraryStatus } from "../core/domain/library";
 import type { MediaItem } from "../core/domain/media";
 import { orderedLibraries } from "../core/library/library-ops";
+import { activeCount } from "../core/queue/scheduler";
 import { config } from "./config.svelte";
-import { downloads } from "./downloads.svelte";
+import { media } from "./media.svelte";
 
 // A runtime státusz és az új-elem szám a letöltés-store aktuális tételeiből származik.
 function toRuntime(lib: LibraryConfig): Library {
-  const items = downloads.itemsFor(lib.id);
+  const items = media.itemsFor(lib.id);
   const newCount = items.filter((i) => i.state === "pending").length;
   let status: LibraryStatus;
-  if (downloads.isDownloading(lib.id)) status = "running";
+  if (activeCount(items) > 0) status = "running";
   else if (items.some((i) => i.state === "failed")) status = "error";
   else if (items.some((i) => i.state === "missing")) status = "check-needed";
   else if (newCount > 0) status = "new-items";

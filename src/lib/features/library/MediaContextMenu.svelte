@@ -3,12 +3,13 @@
   import { ui } from "$lib/state/ui.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { openPath, openExternalUrl } from "$lib/ipc";
 
   const menu = $derived(ui.mediaMenu);
   const library = $derived(libraries.selected);
   const item = $derived(
-    menu && library ? downloads.itemsFor(library.id).find((i) => i.order === menu.order) ?? null : null,
+    menu && library ? media.itemsFor(library.id).find((i) => i.order === menu.order) ?? null : null,
   );
 
   const canOpenFile = $derived(item?.state === "completed" && !!item?.outputPath);
@@ -25,7 +26,7 @@
   function openFile(): void {
     const it = item;
     close();
-    if (it) void downloads.openFile(it);
+    if (it) void media.openFile(it);
   }
 
   function openFolder(): void {
@@ -57,7 +58,7 @@
     const lib = library;
     const order = menu?.order;
     close();
-    if (lib && order !== undefined) downloads.skip(lib, order);
+    if (lib && order !== undefined) media.skip(lib, order);
   }
 
   function prioritize(): void {

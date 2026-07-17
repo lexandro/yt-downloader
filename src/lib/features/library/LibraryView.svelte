@@ -4,11 +4,12 @@
   import MediaTable from "./MediaTable.svelte";
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
+  import { media } from "$lib/state/media.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { summarize } from "$lib/core/queue/queue";
 
   const library = $derived(libraries.selected);
-  const items = $derived(library ? downloads.itemsFor(library.id) : []);
+  const items = $derived(library ? media.itemsFor(library.id) : []);
   const stats = $derived(summarize(items));
   // Átrendezés csak URL-listás könyvtárban és csak amíg nem fut letöltés (az aktív ne ugorjon).
   const canReorder = $derived(
@@ -18,7 +19,7 @@
   // A kijelölt könyvtár médialistájának betöltése (URL-lista → tételek + metadata).
   $effect(() => {
     const lib = library;
-    if (lib) void downloads.loadLibrary(lib);
+    if (lib) void media.loadLibrary(lib);
   });
 </script>
 
@@ -37,7 +38,7 @@
         <MediaTable
           {items}
           draggable={canReorder}
-          onReorder={(from, to) => library && void downloads.reorderItem(library, from, to)}
+          onReorder={(from, to) => library && void media.reorderItem(library, from, to)}
         />
       {:else}
         <div class="empty">
