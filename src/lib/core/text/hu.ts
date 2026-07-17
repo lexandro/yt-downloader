@@ -102,6 +102,25 @@ export const hu = {
     path: "Elérési út",
     source: "Forrás",
   },
+
+  history: {
+    title: "Előzmények",
+    refresh: "Frissítés",
+    clear: "Törlés",
+    clearTitle: "Előzmények törlése",
+    clearConfirm: "Biztosan törlöd a teljes letöltési előzményt? A művelet nem vonható vissza.",
+    searchPlaceholder: "Keresés cím, könyvtár vagy URL szerint…",
+    filterAll: "Mind",
+    empty: "Még nincs előzmény — a befejezett, sikertelen és megszakított letöltések ide kerülnek.",
+    colTime: "Időpont",
+    colOutcome: "Eredmény",
+    colTitle: "Cím",
+    colLibrary: "Könyvtár",
+    colFormat: "Formátum",
+    colSize: "Méret",
+    openFile: "Fájl megnyitása",
+    entries: "bejegyzés",
+  },
 } as const;
 
 const TOOL_NAMES: Record<string, string> = {
