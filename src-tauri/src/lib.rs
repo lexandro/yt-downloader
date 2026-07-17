@@ -1,5 +1,6 @@
 mod backup;
 mod data_fs;
+mod managed;
 mod process;
 mod storage;
 mod tools;
@@ -83,6 +84,11 @@ pub fn run() {
             backup::read_backup_manifest,
             backup::import_backup,
             tools::check_environment,
+            managed::managed_status,
+            managed::managed_latest,
+            managed::managed_install,
+            managed::managed_activate,
+            managed::managed_remove,
             process::cancel_process,
             process::run_self_test,
             ytdlp::run_ytdlp,

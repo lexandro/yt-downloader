@@ -1,5 +1,6 @@
 // Eszközfelderítés a feloldási sorrend szerint: (1) explicit beállított út,
-// (2) az app `tools/` könyvtára, (3) PATH, (4) Python-modul (yt-dlp/pip esetén).
+// (2) managed telepítés (tools/<eszköz>/<aktív verzió>/), (3) az app `tools/`
+// könyvtára laposan, (4) PATH, (5) Python-modul (yt-dlp/pip esetén).
 // Verzió lekérése az eszköz saját `--version` kimenetéből. Nincs shell — mindig
 // executable + argumentumlista.
 
@@ -39,7 +40,7 @@ pub struct ToolInfo {
     pub mode: String,
     pub path: String,
     pub version: Option<String>,
-    /// "explicit" | "tools" | "path" | "python-module" | ""
+    /// "explicit" | "managed" | "tools" | "path" | "python-module" | ""
     pub source: String,
 }
 
@@ -76,8 +77,8 @@ fn which(name: &str) -> Option<PathBuf> {
     None
 }
 
-/// Egy futtatható felderítése a feloldási sorrend elején (explicit → tools/ → PATH).
-/// Visszaadja az elérési utat és a forrás címkéjét.
+/// Egy futtatható felderítése a feloldási sorrend elején
+/// (explicit → managed → tools/ laposan → PATH). Visszaadja az utat és a forrást.
 fn find_executable(
     name: &str,
     explicit: &str,
@@ -85,6 +86,9 @@ fn find_executable(
 ) -> Option<(PathBuf, &'static str)> {
     if !explicit.is_empty() && Path::new(explicit).is_file() {
         return Some((PathBuf::from(explicit), "explicit"));
+    }
+    if let Some(candidate) = crate::managed::managed_executable(tools_dir, name) {
+        return Some((candidate, "managed"));
     }
     for ext in ["", ".exe"] {
         let candidate = tools_dir.join(format!("{name}{ext}"));
@@ -227,8 +231,13 @@ fn resolve_ytdlp(explicit: &str, tools_dir: &Path, python: Option<&Path>) -> Too
 }
 
 /// Verzió-szerűen kezdődik-e (számjeggyel) — a false-positive „megtalálva" ellen.
-fn looks_like_version(s: &str) -> bool {
+pub(crate) fn looks_like_version(s: &str) -> bool {
     s.chars().next().is_some_and(|c| c.is_ascii_digit())
+}
+
+/// Egy futtatható `--version` próbája (a managed telepítés működési próbája is ezt hívja).
+pub(crate) fn probe_version(path: &Path) -> Option<String> {
+    capture(path, &["--version"]).map(|v| extract_version(&v))
 }
 
 /// Háttérszálon fut (spawn_blocking), hogy a verzió-lekérések ne fagyasszák a UI-t.
