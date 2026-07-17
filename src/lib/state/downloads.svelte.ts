@@ -17,6 +17,7 @@ import { parseProgressLine } from "../core/ytdlp/parseProgress";
 import { applyProgressEvent, enqueueAll, retryFailed, failurePatch } from "../core/queue/queue";
 import { selectStartable, totalActive, activeCount } from "../core/queue/scheduler";
 import { formatDuration } from "../core/format/duration";
+import { historyEntryFor, serializeHistoryEntry, type HistoryOutcome } from "../core/history/history";
 import { toAppError } from "../core/errors/app-error";
 import { config } from "./config.svelte";
 import { log } from "./log.svelte";
@@ -33,6 +34,7 @@ import {
   writeLibraryCache,
   pathExists,
   openPath,
+  appendHistory,
 } from "../ipc";
 
 /** Per-könyvtár frissítési meta (sidebar/fejléc jelöléshez). */
@@ -446,6 +448,7 @@ class DownloadsStore {
       this.#pendingStarts--;
       const err = toAppError(e);
       this.#update(libId, order, { state: "failed", error: err.message, force: undefined });
+      this.#record(libId, item, "failed", err.message);
       log.add("app", "error", `Nem sikerült elindítani: ${item.title} — ${err.technicalDetails ?? err.message}`);
       this.#onSlotSettled(); // a felszabadult kapacitással a következőt (vagy leállás zárása)
     }
@@ -469,8 +472,10 @@ class DownloadsStore {
     if (item && item.state !== "skipped" && item.state !== "failed") {
       if (this.#stopping) {
         this.#update(libId, order, { state: "cancelled", force: undefined });
+        this.#record(libId, item, "cancelled");
       } else if (e.success) {
         this.#update(libId, order, { state: "completed", progress: 100, force: undefined });
+        this.#record(libId, item, "completed");
         log.add("app", "info", `Kész: ${item.title}`);
       } else {
         const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
@@ -479,6 +484,8 @@ class DownloadsStore {
         if (patch.state === "queued") {
           log.add("app", "warn", `Sikertelen, újrapróbálás (${patch.attempts}.): ${item.title}`);
         } else {
+          // Csak a végleges hiba kerül az előzményekbe — az auto-retry köztes körei nem.
+          this.#record(libId, { ...item, ...patch }, "failed", err);
           log.add("app", "error", `Hiba: ${item.title} — ${err}`);
         }
       }
@@ -510,6 +517,22 @@ class DownloadsStore {
     this.byLib[libId] = this.itemsFor(libId).map((it) =>
       it.order === order ? { ...it, ...patch } : it,
     );
+  }
+
+  /** Terminális kimenet rögzítése az előzményekbe (best-effort — hibája nem tör UI-t). */
+  #record(libId: string, item: MediaItem, outcome: HistoryOutcome, error?: string): void {
+    const lib = config.config.libraries.find((l) => l.id === libId);
+    const entry = historyEntryFor({
+      at: new Date().toISOString(),
+      libId,
+      libName: lib?.name ?? libId,
+      item,
+      outcome,
+      error,
+    });
+    appendHistory(serializeHistoryEntry(entry)).catch(() => {
+      // az előzmény-írás hibája nem akadályozhatja a letöltést
+    });
   }
 }
 

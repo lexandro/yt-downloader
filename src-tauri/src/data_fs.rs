@@ -116,6 +116,54 @@ pub fn path_exists(path: String) -> bool {
     !path.is_empty() && Path::new(&path).exists()
 }
 
+// — Letöltési előzmények (runtime/history.jsonl) —
+
+fn history_path(app: &AppHandle) -> Result<PathBuf, String> {
+    Ok(storage::data_dir(app)?
+        .join("runtime")
+        .join("history.jsonl"))
+}
+
+/// Egy sor hozzáfűzése a fájlhoz (a szülőkönyvtárat létrehozza). Szándékosan nem
+/// atomi írás: append-only fájl, a JSONL-olvasó a sérült sort átugorja, így egy
+/// félbeszakadt írás sem veszélyezteti a korábbi bejegyzéseket.
+pub fn append_line(path: &Path, line: &str) -> Result<(), String> {
+    use std::io::Write;
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent).map_err(|e| format!("Könyvtár létrehozása sikertelen: {e}"))?;
+    }
+    let mut file = fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)
+        .map_err(|e| format!("Előzményfájl megnyitása sikertelen: {e}"))?;
+    // Egy bejegyzés = egy sor; a beágyazott sortörés a JSONL-t törné, ezért szűrjük.
+    writeln!(file, "{}", line.replace(['\r', '\n'], " "))
+        .map_err(|e| format!("Előzmény írása sikertelen: {e}"))
+}
+
+/// A teljes előzményfájl nyers tartalma (JSONL), vagy None, ha még nincs.
+#[tauri::command]
+pub fn read_history(app: AppHandle) -> Result<Option<String>, String> {
+    read_optional(&history_path(&app)?)
+}
+
+/// Egy előzmény-bejegyzés (egy JSON-sor) hozzáfűzése.
+#[tauri::command]
+pub fn append_history(app: AppHandle, line: String) -> Result<(), String> {
+    append_line(&history_path(&app)?, &line)
+}
+
+/// Az előzmények törlése (a fájl eltávolítása).
+#[tauri::command]
+pub fn clear_history(app: AppHandle) -> Result<(), String> {
+    let path = history_path(&app)?;
+    if path.exists() {
+        fs::remove_file(&path).map_err(|e| format!("Előzmények törlése sikertelen: {e}"))?;
+    }
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -157,5 +205,25 @@ mod tests {
             "v1"
         );
         assert!(!with_suffix(&target, ".tmp").exists());
+    }
+
+    #[test]
+    fn append_line_creates_parent_and_appends_in_order() {
+        let dir = temp_dir("history");
+        let target = dir.join("runtime").join("history.jsonl");
+        append_line(&target, r#"{"a":1}"#).unwrap();
+        append_line(&target, r#"{"b":2}"#).unwrap();
+        assert_eq!(
+            fs::read_to_string(&target).unwrap(),
+            "{\"a\":1}\n{\"b\":2}\n"
+        );
+    }
+
+    #[test]
+    fn append_line_flattens_embedded_newlines() {
+        let dir = temp_dir("history-nl");
+        let target = dir.join("history.jsonl");
+        append_line(&target, "bad\r\nline").unwrap();
+        assert_eq!(fs::read_to_string(&target).unwrap(), "bad  line\n");
     }
 }

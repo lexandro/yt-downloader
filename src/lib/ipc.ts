@@ -91,6 +91,23 @@ export function pathExists(path: string): Promise<boolean> {
   return invoke<boolean>("path_exists", { path });
 }
 
+// — Letöltési előzmények (runtime/history.jsonl) —
+
+/** A teljes előzményfájl nyers tartalma (JSONL), vagy null, ha még nincs. */
+export function readHistory(): Promise<string | null> {
+  return invoke<string | null>("read_history");
+}
+
+/** Egy előzmény-bejegyzés (egy JSON-sor) hozzáfűzése. */
+export function appendHistory(line: string): Promise<void> {
+  return invoke<void>("append_history", { line });
+}
+
+/** Az előzmények törlése. */
+export function clearHistory(): Promise<void> {
+  return invoke<void>("clear_history");
+}
+
 /** Debounce-olt fájlfigyelés egy útvonalra (rekurzív). A visszatérő fv. leállítja. */
 export function watchPath(
   path: string,
