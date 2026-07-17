@@ -319,6 +319,13 @@ class DownloadsStore {
     this.#update(libId, order, { priority });
   }
 
+  /** Egy tétel előrevétele: a könyvtár legmagasabb prioritása fölé emeli, majd feltölti a slotokat. */
+  bumpToFront(libId: string, order: number): void {
+    const maxP = this.itemsFor(libId).reduce((m, it) => Math.max(m, it.priority ?? 0), 0);
+    this.#update(libId, order, { priority: maxP + 1 });
+    this.#fillSlots();
+  }
+
   /** Egy tétel manuális kihagyása (nem tölti le). */
   skip(library: LibraryConfig, order: number): void {
     this.#update(library.id, order, { state: "skipped" });
@@ -340,10 +347,12 @@ class DownloadsStore {
   /** A szabad slotok feltöltése a limitek és a prioritás szerint (core/queue/scheduler). */
   #fillSlots(): void {
     if (this.#stopping) return;
-    const limit = Math.max(1, config.config.global.concurrentDownloads);
-    // 8/2: csak a globális limit korlátoz; a könyvtárankénti limit külön UI-ban jön (8/3).
+    const g = config.config.global;
+    const limit = Math.max(1, g.concurrentDownloads);
+    // Könyvtáranként aktív korlát: 0 = nincs külön korlát (a globális limit dönt).
+    const perLib = g.maxPerLibraryDownloads > 0 ? g.maxPerLibraryDownloads : limit;
     const libOrder = orderedLibraries(config.config).map((l) => l.id);
-    const starts = selectStartable(this.byLib, limit, limit, libOrder);
+    const starts = selectStartable(this.byLib, limit, perLib, libOrder);
     for (const s of starts) void this.#startItem(s.libId, s.order);
   }
 

@@ -11,6 +11,7 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   defaultProfileId: "music-collection",
   theme: "system",
   concurrentDownloads: 1,
+  maxPerLibraryDownloads: 0,
   fragmentThreads: 4,
 };
 

@@ -13,6 +13,7 @@
   let defaultTargetFolder = $state(config.config.global.defaultTargetFolder);
   let defaultProfileId = $state(config.config.global.defaultProfileId);
   let concurrentDownloads = $state(config.config.global.concurrentDownloads);
+  let maxPerLibraryDownloads = $state(config.config.global.maxPerLibraryDownloads);
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -31,13 +32,15 @@
   }
 
   async function save(): Promise<void> {
-    // A kiürített type=number input null/NaN lehet — clamp 1..8, hogy sose kerüljön rossz érték a TOML-be.
+    // A kiürített type=number input null/NaN lehet — clamp, hogy sose kerüljön rossz érték a TOML-be.
     const concurrency = Math.max(1, Math.min(8, Math.trunc(Number(concurrentDownloads) || 1)));
+    const perLib = Math.max(0, Math.min(8, Math.trunc(Number(maxPerLibraryDownloads) || 0)));
     await config.updateGlobal({
       theme,
       defaultTargetFolder: defaultTargetFolder.trim(),
       defaultProfileId,
       concurrentDownloads: concurrency,
+      maxPerLibraryDownloads: perLib,
     });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
@@ -79,6 +82,10 @@
   <div class="setrow">
     <div><div class="lbl">Párhuzamos letöltések</div><div class="hint">Egyszerre ennyi tétel tölthet. 1 = egymás után, sorban.</div></div>
     <input class="input" type="number" min="1" max="8" bind:value={concurrentDownloads} style="max-width:120px" />
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Könyvtárankénti korlát</div><div class="hint">Egy könyvtárból egyszerre ennyi tétel tölthet. 0 = nincs külön korlát.</div></div>
+    <input class="input" type="number" min="0" max="8" bind:value={maxPerLibraryDownloads} style="max-width:120px" />
   </div>
 
   <div class="set-sec">Tárolás</div>

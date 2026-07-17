@@ -16,6 +16,7 @@
     item ? ["completed", "skipped", "missing"].includes(item.state) : false,
   );
   const canSkip = $derived(item ? ["pending", "queued", "failed"].includes(item.state) : false);
+  const canPrioritize = $derived(item ? ["pending", "queued"].includes(item.state) : false);
 
   function close(): void {
     ui.mediaMenu = null;
@@ -52,6 +53,13 @@
     close();
     if (lib && order !== undefined) downloads.skip(lib, order);
   }
+
+  function prioritize(): void {
+    const lib = library;
+    const order = menu?.order;
+    close();
+    if (lib && order !== undefined) downloads.bumpToFront(lib.id, order);
+  }
 </script>
 
 {#if menu && item}
@@ -77,6 +85,11 @@
       <Icon name="external-link" size={16} />YouTube-oldal megnyitása
     </button>
     <div class="sep"></div>
+    {#if canPrioritize}
+      <button class="ci" role="menuitem" onclick={prioritize}>
+        <Icon name="arrow-up-down" size={16} />Letöltés előrevétele
+      </button>
+    {/if}
     {#if canRedownload}
       <button class="ci" role="menuitem" onclick={redownload}>
         <Icon name="refresh-cw" size={16} />Újraletöltés (archívum kihagyása)

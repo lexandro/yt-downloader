@@ -87,8 +87,12 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   `nextQueuedIndex`/`hasActive` kivezetve (a scheduler váltja ki). **Ismert korlát:** aktív letöltés
   alatti könyvtár-újratöltés `order` szerint címez — playlist-átrendeződésnél rossz tételre futhat
   a progress (pre-existing; későbbi part rendezi, pl. stabil kulcs szerinti routing).
-- **8/3. rész (UI + engine):** könyvtárankénti limit beállítás, per-tétel prioritás vezérlők,
-  pause/resume, drag&drop átrendezés; ütemezés és auto-retry policy külön al-részben.
+- **8/3a. rész — KÉSZ (UI + engine):** globális párhuzamossági beállítás (`concurrentDownloads`,
+  1–8) és **könyvtárankénti korlát** (`maxPerLibraryDownloads`, 0 = nincs külön korlát) a globális
+  beállításokban; a motor `#fillSlots`-a mindkettőt betartja. **Per-tétel prioritás:** „Letöltés
+  előrevétele" a médiatétel-kontextusmenüben (`bumpToFront` → a könyvtár max prioritása fölé).
+- **8/3b. rész (UI + engine):** pause/resume (várólista szüneteltetése új indítás nélkül, a futók
+  befejeződnek) + drag&drop átrendezés; ütemezés és auto-retry policy külön al-részben.
 
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.

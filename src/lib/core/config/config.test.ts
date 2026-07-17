@@ -68,6 +68,7 @@ describe("parseConfig — hibatűrés", () => {
     if (result.ok) {
       expect(result.config.global.theme).toBe("dark");
       expect(result.config.global.concurrentDownloads).toBe(1); // default
+      expect(result.config.global.maxPerLibraryDownloads).toBe(0); // default: nincs külön korlát
       expect(result.config.profiles.length).toBe(BUILTIN_PROFILES.length); // builtins pótolva
     }
   });

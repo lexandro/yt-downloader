@@ -6,8 +6,10 @@ export type GlobalSettings = {
   defaultTargetFolder: string;
   defaultProfileId: string;
   theme: Theme;
-  /** MVP-ben 1 aktív médiatétel; a fragment-szálak külön yt-dlp beállítás. */
+  /** Egyszerre aktív médiatételek globális felső korlátja (párhuzamos letöltés). */
   concurrentDownloads: number;
+  /** Könyvtáranként egyszerre aktív tételek korlátja; 0 = nincs külön korlát (a globális dönt). */
+  maxPerLibraryDownloads: number;
   fragmentThreads: number;
 };
 
