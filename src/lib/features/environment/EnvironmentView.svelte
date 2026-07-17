@@ -55,6 +55,9 @@
   <div class="ehead">
     <button class="btn outline sm" onclick={() => ui.setView("library")}><Icon name="x" />Vissza</button>
     <h2>{hu.env.title}</h2>
+    <button class="btn outline sm" onclick={() => (ui.toolsManagerOpen = true)}>
+      <Icon name="download-cloud" />{hu.tools.open}
+    </button>
     <button class="btn outline sm" onclick={() => void saveDiagnostics()}>
       <Icon name="scroll-text" />{hu.env.saveDiagnostics}
     </button>

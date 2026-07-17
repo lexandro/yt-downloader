@@ -148,6 +148,47 @@ export function importBackup(src: string): Promise<void> {
   return invoke<void>("import_backup", { src });
 }
 
+// — Managed tools (verziózott telepítés a data/tools alá) —
+
+export type ManagedStatus = { kind: string; versions: string[]; current: string | null };
+
+export type ManagedProgress = {
+  tool: string;
+  /** "resolve" | "download" | "verify" | "probe" | "activate" | "done" */
+  phase: string;
+  pct: number | null;
+};
+
+/** A telepített managed verziók és az aktív verzió eszközönként (offline). */
+export function managedStatus(): Promise<ManagedStatus[]> {
+  return invoke<ManagedStatus[]>("managed_status");
+}
+
+/** A legfrissebb elérhető verzió (hálózati hívás). */
+export function managedLatest(kind: string): Promise<string> {
+  return invoke<string>("managed_latest", { kind });
+}
+
+/** A legfrissebb verzió letöltése, ellenőrzése és aktiválása; a verziót adja vissza. */
+export function managedInstall(kind: string): Promise<string> {
+  return invoke<string>("managed_install", { kind });
+}
+
+/** Egy már telepített verzió aktiválása (rollback = korábbi aktiválása). */
+export function managedActivate(kind: string, version: string): Promise<void> {
+  return invoke<void>("managed_activate", { kind, version });
+}
+
+/** Egy nem aktív telepített verzió eltávolítása. */
+export function managedRemove(kind: string, version: string): Promise<void> {
+  return invoke<void>("managed_remove", { kind, version });
+}
+
+/** Feliratkozás a managed-telepítés progress-eseményeire. A visszatérő fv. leiratkozik. */
+export function onManagedProgress(cb: (e: ManagedProgress) => void): Promise<() => void> {
+  return listen<ManagedProgress>("managed-progress", (e) => cb(e.payload));
+}
+
 // — Környezetellenőrzés és folyamatkezelés —
 
 /** A letöltési környezet felderítése (toolok, verziók, jogosultságok). */

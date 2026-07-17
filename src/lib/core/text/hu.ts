@@ -105,6 +105,25 @@ export const hu = {
     saveSupportBundle: "Support-csomag mentése",
   },
 
+  tools: {
+    title: "Eszközkezelő",
+    subtitle: "Verziózott managed eszközök — telepítés, frissítés, visszaváltás",
+    open: "Eszközkezelő",
+    notInstalled: "Nincs managed telepítés",
+    active: "Aktív",
+    checkLatest: "Frissítés keresése",
+    latestKnown: "Legfrissebb",
+    install: "Telepítés",
+    update: "Frissítés erre:",
+    upToDate: "Naprakész",
+    activate: "Aktiválás",
+    removeVersion: "Törlés",
+    removeTitle: "Verzió törlése",
+    removeConfirm: "Biztosan törlöd ezt a telepített verziót? A művelet nem vonható vissza.",
+    installedVersions: "Telepített verziók",
+    note: "A managed eszközök a data/tools alá kerülnek, a rendszer telepítéseit nem módosítják. A korábbi verziók visszaváltáshoz megmaradnak.",
+  },
+
   history: {
     title: "Előzmények",
     refresh: "Frissítés",

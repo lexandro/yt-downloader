@@ -20,6 +20,7 @@
   import LogView from "$lib/features/log/LogView.svelte";
   import ProfilesView from "$lib/features/settings/ProfilesView.svelte";
   import HistoryView from "$lib/features/history/HistoryView.svelte";
+  import ToolsManagerDialog from "$lib/features/environment/ToolsManagerDialog.svelte";
   import { hu } from "$lib/core/text/hu";
   import { ui } from "$lib/state/ui.svelte";
   import { environment } from "$lib/state/environment.svelte";
@@ -72,6 +73,9 @@
   {/if}
   {#if ui.redownloadOrder !== null}
     <RedownloadFormatDialog order={ui.redownloadOrder} />
+  {/if}
+  {#if ui.toolsManagerOpen}
+    <ToolsManagerDialog />
   {/if}
   {#if ui.settingsLib}
     <LibrarySettingsDialog libId={ui.settingsLib} />

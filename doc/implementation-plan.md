@@ -124,6 +124,23 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   „Support-csomag mentése". A hiányzó fájl felismerés a 4. szakasz óta él
   (`#checkMissing` + `missing` állapot + kényszerített újraletöltés).
 
+### 10. Managed tools — KÉSZ (2 részben)
+- **10/1 (Rust):** `managed.rs` — `data/tools/<eszköz>/<verzió>/` + atomi `current` marker.
+  Telepítési folyamat a prompt 24. §-a szerint: letöltés (ureq, schannel-TLS) → SHA-256
+  (eltérés = kemény hiba; hiányzó sidecar = próba-alapú folytatás) → ideiglenes könyvtár →
+  `--version` működési próba → atomi átváltás → korábbi verzió megmarad rollbackhez.
+  Források (win x64): yt-dlp GitHub release (`SHA2-256SUMS`), FFmpeg gyan.dev
+  release-essentials (`.sha256`), Deno GitHub release. Node/Python szándékosan csak
+  detektált rendszer-eszköz (a spec tiltja a rendszer-telepítések csendes módosítását;
+  JS-runtime-nak a managed Deno a könnyű út). Felderítési sorrend bővítve:
+  explicit → **managed** → tools/ laposan → PATH. Command-ok: `managed_status` /
+  `managed_latest` / `managed_install` (progress-eventekkel) / `managed_activate`
+  (rollback) / `managed_remove` (aktív védve). A managed eszközök nem részei a backupnak.
+- **10/2 (UI):** `state/managed` store + `ToolsManagerDialog` az Environment nézetből —
+  aktív verzió, frissítés-keresés, telepítés/frissítés fázis- és százalék-kijelzéssel,
+  telepített verziók listája (aktiválás = rollback, törlés megerősítéssel); sikeres
+  művelet után automatikus környezet-újraellenőrzés.
+
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.
   Új profil-mezők (mind additív, no-op alapon): `cookieSource`/`cookieBrowser`/`cookieFile`,

@@ -43,6 +43,8 @@ class UiState {
   settingsProfileNew = $state(false);
   /** Az „újraletöltés más formátumban" dialóg tétele (order), vagy null. */
   redownloadOrder = $state<number | null>(null);
+  /** Az Eszközkezelő (managed tools) dialóg nyitva van-e. */
+  toolsManagerOpen = $state(false);
   libMenu = $state<LibContextMenu | null>(null);
   mediaMenu = $state<MediaContextMenu | null>(null);
 

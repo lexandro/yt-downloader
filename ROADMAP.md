@@ -37,4 +37,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 9. Előzmények/diagnosztika — **kész** (history.jsonl + Előzmények nézet, hiányzó fájl
       felismerés, újraletöltés más formátumban, log export, diagnosztikai riport,
       support-csomag érzékeny adatok nélkül)
-- [ ] 10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók
+- [x] 10. Managed tools — **kész** (verziózott `data/tools/<eszköz>/<verzió>/`, letöltés +
+      SHA-256 + működési próba + atomi átváltás, rollback, Eszközkezelő UI; yt-dlp / FFmpeg /
+      Deno managed, Node/Python csak detektált rendszer-eszköz marad)
+- [ ] 11. Alkalmazásfrissítés · 12. Kényelmi funkciók
