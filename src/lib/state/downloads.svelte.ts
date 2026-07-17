@@ -7,7 +7,7 @@
 import type { MediaItem, DownloadState, FormatOverride } from "../core/domain/media";
 import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
-import { parseUrlList, extractUrls, reorderUrls, serializeUrlList } from "../core/urllist/url-list";
+import { parseUrlList, extractUrls, reorderUrls, serializeUrlList, appendUrls } from "../core/urllist/url-list";
 import { extractYouTubeId } from "../core/urllist/youtube";
 import { diffPlaylist } from "../core/playlist/diff";
 import { effectiveSettings } from "../core/config/effective";
@@ -387,6 +387,26 @@ class DownloadsStore {
     const maxP = this.itemsFor(libId).reduce((m, it) => Math.max(m, it.priority ?? 0), 0);
     this.#update(libId, order, { priority: maxP + 1 });
     this.#fillSlots();
+  }
+
+  /** URL-ek hozzáfűzése egy URL-listás könyvtárhoz (drag&drop / vágólap-ajánló). */
+  async addUrls(library: LibraryConfig, urls: string[]): Promise<number> {
+    if (library.sourceType !== "url-list" || urls.length === 0) return 0;
+    try {
+      const text = (await readSourceList(library.id)) ?? "";
+      const { lines, added } = appendUrls(parseUrlList(text), urls);
+      if (added === 0) {
+        log.add("app", "info", "A hozzáadandó URL-ek már szerepelnek a listában.");
+        return 0;
+      }
+      await writeSourceList(library.id, serializeUrlList(lines));
+      await this.loadLibrary(library, true);
+      log.add("app", "info", `${added} URL hozzáadva: ${library.name}`);
+      return added;
+    } catch (e) {
+      log.add("app", "error", `URL-hozzáadás sikertelen: ${toAppError(e).message}`);
+      return 0;
+    }
   }
 
   /** Egy tétel manuális kihagyása (nem tölti le). */

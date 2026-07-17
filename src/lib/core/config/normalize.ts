@@ -30,6 +30,7 @@ function normalizeGlobal(raw: unknown): GlobalSettings {
     autoRetryFailed: int(r.autoRetryFailed, DEFAULT_GLOBAL.autoRetryFailed, 0),
     fragmentThreads: int(r.fragmentThreads, DEFAULT_GLOBAL.fragmentThreads, 1),
     notifications: bool(r.notifications, DEFAULT_GLOBAL.notifications),
+    watchClipboard: bool(r.watchClipboard, DEFAULT_GLOBAL.watchClipboard),
   };
 }
 

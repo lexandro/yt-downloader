@@ -16,6 +16,7 @@
   let maxPerLibraryDownloads = $state(config.config.global.maxPerLibraryDownloads);
   let autoRetryFailed = $state(config.config.global.autoRetryFailed);
   let notifications = $state(config.config.global.notifications);
+  let watchClipboard = $state(config.config.global.watchClipboard);
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -46,6 +47,7 @@
       maxPerLibraryDownloads: perLib,
       autoRetryFailed: autoRetry,
       notifications,
+      watchClipboard,
     });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
@@ -99,6 +101,10 @@
   <div class="setrow">
     <div><div class="lbl">Windows-értesítések</div><div class="hint">Értesítés a letöltési sor befejeződéséről és a tálcára rejtésről.</div></div>
     <button class="sw" class:on={notifications} aria-pressed={notifications} aria-label="Windows-értesítések" onclick={() => (notifications = !notifications)}></button>
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Vágólap-figyelés</div><div class="hint">Másolt URL-nél hozzáadás-ajánló jelenik meg. Semmi nem kerül a listába automatikusan.</div></div>
+    <button class="sw" class:on={watchClipboard} aria-pressed={watchClipboard} aria-label="Vágólap-figyelés" onclick={() => (watchClipboard = !watchClipboard)}></button>
   </div>
 
   <div class="set-sec">Tárolás</div>

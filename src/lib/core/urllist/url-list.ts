@@ -51,6 +51,23 @@ export function urlsToLines(urls: string[]): UrlLine[] {
   return urls.map((url) => ({ type: "url", url }));
 }
 
+/**
+ * Új URL-ek hozzáfűzése a lista végére (drag&drop / vágólap); a már szereplők
+ * kimaradnak. A záró üres sorokat elhagyjuk, hogy ne keletkezzen lyukas fájl.
+ */
+export function appendUrls(
+  lines: UrlLine[],
+  urls: string[],
+): { lines: UrlLine[]; added: number } {
+  const existing = new Set(extractUrls(lines));
+  const fresh = urls.filter((u) => !existing.has(u));
+  if (fresh.length === 0) return { lines, added: 0 };
+  const out = [...lines];
+  while (out.length > 0 && out[out.length - 1].type === "blank") out.pop();
+  for (const url of fresh) out.push({ type: "url", url });
+  return { lines: out, added: fresh.length };
+}
+
 // Egy URL a fölötte álló komment-/üres sorokkal együtt (azok az URL „fejléce").
 type UrlBlock = { lead: UrlLine[]; url: UrlLine };
 

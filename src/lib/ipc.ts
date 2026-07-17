@@ -13,6 +13,7 @@ import {
   requestPermission,
   sendNotification,
 } from "@tauri-apps/plugin-notification";
+import { readText } from "@tauri-apps/plugin-clipboard-manager";
 import type { StorageInfo } from "./core/domain/storage";
 import type { EnvironmentReport } from "./core/environment/types";
 import type { ToolchainSettings } from "./core/domain/settings";
@@ -57,6 +58,11 @@ export function onCloseRequested(cb: () => boolean): Promise<() => void> {
 /** A tálcamenü „Globális frissítés" eseménye. A visszatérő fv. leiratkozik. */
 export function onTrayRefresh(cb: () => void): Promise<() => void> {
   return listen("tray-refresh", () => cb());
+}
+
+/** A vágólap szöveges tartalma (vágólap-figyeléshez); üres string, ha nem szöveg. */
+export function readClipboardText(): Promise<string> {
+  return readText().catch(() => "");
 }
 
 /** Windows-értesítés; szükség esetén engedélyt kér. Hibája csendes (nem kritikus). */

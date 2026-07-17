@@ -13,6 +13,7 @@
     "core:window:allow-start-dragging",
     "dialog:default",
     "notification:default",
+    "clipboard-manager:allow-read-text",
     "fs:default",
     "fs:allow-watch",
     {

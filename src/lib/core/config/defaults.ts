@@ -15,6 +15,7 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   autoRetryFailed: 0,
   fragmentThreads: 4,
   notifications: true,
+  watchClipboard: false,
 };
 
 export const DEFAULT_TOOLCHAIN: ToolchainSettings = {

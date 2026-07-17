@@ -7,6 +7,7 @@ import {
   findDuplicateUrls,
   urlsToLines,
   reorderUrls,
+  appendUrls,
 } from "./url-list";
 
 const SAMPLE = `# Jazz forrás
@@ -56,6 +57,28 @@ describe("findDuplicateUrls", () => {
 describe("urlsToLines", () => {
   it("tiszta URL-tömbből url-sorokat épít", () => {
     expect(serializeUrlList(urlsToLines(["x", "y"]))).toBe("x\ny");
+  });
+});
+
+describe("appendUrls", () => {
+  it("appends only fresh urls, keeping comments and dropping trailing blanks", () => {
+    const lines = parseUrlList("# fejléc\nhttps://a\n\n");
+    const { lines: out, added } = appendUrls(lines, ["https://a", "https://b"]);
+    expect(added).toBe(1);
+    expect(serializeUrlList(out)).toBe("# fejléc\nhttps://a\nhttps://b");
+  });
+
+  it("returns input unchanged when nothing new", () => {
+    const lines = parseUrlList("https://a");
+    const { lines: out, added } = appendUrls(lines, ["https://a"]);
+    expect(added).toBe(0);
+    expect(out).toBe(lines);
+  });
+
+  it("appends to an empty list without leading blanks", () => {
+    const { lines: out, added } = appendUrls(parseUrlList(""), ["https://x"]);
+    expect(added).toBe(1);
+    expect(serializeUrlList(out)).toBe("https://x");
   });
 });
 

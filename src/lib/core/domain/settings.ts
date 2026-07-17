@@ -15,6 +15,8 @@ export type GlobalSettings = {
   fragmentThreads: number;
   /** Windows-értesítések (sor befejeződött, tálcára rejtés). */
   notifications: boolean;
+  /** Vágólap-figyelés: másolt URL-nél nem tolakodó hozzáadás-ajánló. */
+  watchClipboard: boolean;
 };
 
 /** Eszköz-elérési utak; üres = automatikus feloldás (explicit → tools/ → PATH → python -m). */
