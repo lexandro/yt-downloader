@@ -55,15 +55,22 @@ src/lib/
     validation/    # URL- és útvonal-validáció
     errors/        # AppError modell + technikai→felhasználói leképezés
     text/          # centralizált magyar UI-szövegréteg (később lokalizálható)
-  state/           # runes store-ok: libraries, items, queue, environment, ui
-  ipc.ts           # A HATÁR
+  state/           # runes store-ok — a két központi: media (per-könyvtár
+                   # médialisták, cache, metaadat) és downloads (letöltő-motor:
+                   # sor, slotok, process-eventek; a media-n keresztül ír);
+                   # továbbá config, libraries, environment, history, managed,
+                   # clipboard, scheduler, update, log, storage, ui
+  ipc.ts           # A HATÁR — szándékosan EGY fájl (csupa egysoros typed wrapper),
+                   # a ~150 soros irányelv dokumentált kivétele: az auditálhatóság
+                   # (mi éri el a natív oldalt) többet ér, mint a darabolás
   components/       # újrahasznált vezérlők (Icon, Button, Table, Modal, StatusChip…)
   features/
-    libraries/  downloads/  settings/  environment/  history/
+    library/  settings/  environment/  history/  log/
 ```
 
-Egy fájl = egy felelősség, ~150 sor felett bontás. Minden core-modul mellé kolokált
-`*.test.ts` (vitest). Komponenstesztek: jsdom + `@testing-library/svelte`.
+Egy fájl = egy felelősség, ~150 sor felett bontás (smell, nem kemény plafon —
+kivétel: pure szöveg/típus, illetve az ipc.ts határ-fájl). Minden core-modul mellé
+kolokált `*.test.ts` (vitest). Komponenstesztek: jsdom + `@testing-library/svelte`.
 
 ## 4. Rust oldal felelőssége
 
