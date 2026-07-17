@@ -144,7 +144,7 @@ működő helyi toolchaint. Logika: `core/environment` reducer (tesztelt), UI: `
 
 ## 9. Referenciák
 
-- Design: `doc/yt-dlp könyvtári alkalmazás UI.zip` (Modernist design system, 16 képernyő) —
+- Design: `docs/yt-dlp könyvtári alkalmazás UI.zip` (Modernist design system, 16 képernyő) —
   a vizuális igazság forrása.
 - `C:\projects\apps\mdedit`: azonos stack; minta az updater/store/process/opener pluginekhez,
   jsdom+testing-library komponensteszthez, capabilities-bővítéshez (kódot nem másolunk, mintát

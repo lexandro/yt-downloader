@@ -1,8 +1,8 @@
 # ROADMAP — yt-downloader
 
 Könyvtárközpontú yt-dlp letöltéskezelő Windowsra. A részletes prompt és a hifi design
-megérkezett (`doc/0_starter_prompt.md`, `doc/yt-dlp könyvtári alkalmazás UI.zip`).
-A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű állapot.
+megérkezett (`docs/0_starter_prompt.md`, `docs/yt-dlp könyvtári alkalmazás UI.zip`).
+A részletes terv: **`docs/implementation-plan.md`** — itt csak a magas szintű állapot.
 
 ## Fázis 0 — Váz (kész)
 
@@ -13,8 +13,8 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 ## Fázis 0. szakasz — Repository- és designfelmérés (kész)
 
 - [x] Repository + design ZIP + `mdedit` + CI audit
-- [x] `doc/architecture.md`, `doc/configuration-format.md`, `doc/implementation-plan.md`, `doc/risks.md`
-- [ ] **Felülvizsgálat / terv jóváhagyása** ← itt tartunk
+- [x] `docs/architecture.md`, `docs/configuration-format.md`, `docs/implementation-plan.md`, `docs/risks.md`
+- [x] Felülvizsgálat / terv jóváhagyása
 
 ## MVP szakaszok (a jóváhagyás után)
 
