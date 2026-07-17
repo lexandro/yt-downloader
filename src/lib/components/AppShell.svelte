@@ -11,6 +11,7 @@
   import NewLibraryDialog from "$lib/features/library/NewLibraryDialog.svelte";
   import UrlListEditor from "$lib/features/library/UrlListEditor.svelte";
   import GlobalRefreshDialog from "$lib/features/library/GlobalRefreshDialog.svelte";
+  import RedownloadFormatDialog from "$lib/features/library/RedownloadFormatDialog.svelte";
   import LibrarySettingsDialog from "$lib/features/settings/LibrarySettingsDialog.svelte";
   import GlobalSettingsDialog from "$lib/features/settings/GlobalSettingsDialog.svelte";
   import LibraryContextMenu from "$lib/features/library/LibraryContextMenu.svelte";
@@ -68,6 +69,9 @@
   {/if}
   {#if ui.globalRefreshOpen}
     <GlobalRefreshDialog />
+  {/if}
+  {#if ui.redownloadOrder !== null}
+    <RedownloadFormatDialog order={ui.redownloadOrder} />
   {/if}
   {#if ui.settingsLib}
     <LibrarySettingsDialog libId={ui.settingsLib} />

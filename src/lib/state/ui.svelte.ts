@@ -41,6 +41,8 @@ class UiState {
   settingsProfile = $state<string | null>(null);
   /** Igaz, ha a megnyitott profil frissen jött létre (Mégse → törlés, nincs árva profil). */
   settingsProfileNew = $state(false);
+  /** Az „újraletöltés más formátumban" dialóg tétele (order), vagy null. */
+  redownloadOrder = $state<number | null>(null);
   libMenu = $state<LibContextMenu | null>(null);
   mediaMenu = $state<MediaContextMenu | null>(null);
 

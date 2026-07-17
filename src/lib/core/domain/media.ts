@@ -1,6 +1,20 @@
 // Médiatétel — egy letölthető/letöltött elem egy könyvtáron belül, valamint a
 // letöltési folyamat állapotgépe.
 
+import type { AudioFormat, AudioQuality, ContentType, VideoQuality } from "./profile";
+
+/**
+ * Egyszeri formátum-felülírás egy tétel újraletöltéséhez ("újraletöltés más
+ * formátumban"). Csak a preset-mezőket fedi; az alkalmazás szabályait a
+ * core/ytdlp/formatOverride végzi.
+ */
+export type FormatOverride = {
+  contentType: ContentType;
+  audioFormat: AudioFormat;
+  audioQuality: AudioQuality;
+  videoQuality: VideoQuality;
+};
+
 /**
  * Letöltési folyamat állapotai. A sorrend a tipikus életciklust követi.
  * A 100%-os hálózati letöltés után az utófeldolgozási fázisok külön állapotok,
@@ -48,6 +62,8 @@ export type MediaItem = {
   error?: string;
   /** Kényszerített újraletöltés jelölő (az archívumot kihagyja a következő letöltésnél). */
   force?: boolean;
+  /** Egyszeri formátum-felülírás a következő letöltéshez; terminális állapotnál törlődik. */
+  formatOverride?: FormatOverride;
   /** Prioritás a párhuzamos ütemezéshez: nagyobb = előbb indul. Alapértelmezés 0. */
   priority?: number;
   /** Eddigi (sikertelen) próbálkozások száma az auto-retry policy-hez. */

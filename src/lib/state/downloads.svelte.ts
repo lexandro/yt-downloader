@@ -4,7 +4,7 @@
 // perzisztálja az állapotot + metaadatot (cache/<id>.json), hogy újraindítás /
 // frissítés után ne vesszen el (és ne kelljen újra metaadatot lekérni).
 
-import type { MediaItem, DownloadState } from "../core/domain/media";
+import type { MediaItem, DownloadState, FormatOverride } from "../core/domain/media";
 import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
 import { parseUrlList, extractUrls, reorderUrls, serializeUrlList } from "../core/urllist/url-list";
@@ -14,6 +14,7 @@ import { effectiveSettings } from "../core/config/effective";
 import { orderedLibraries } from "../core/library/library-ops";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
+import { applyFormatOverride } from "../core/ytdlp/formatOverride";
 import { applyProgressEvent, enqueueAll, retryFailed, failurePatch } from "../core/queue/queue";
 import { selectStartable, totalActive, activeCount } from "../core/queue/scheduler";
 import { formatDuration } from "../core/format/duration";
@@ -330,9 +331,18 @@ class DownloadsStore {
     this.#fillSlots();
   }
 
-  /** Egy tétel kényszerített újraletöltése (archívum figyelmen kívül) — pl. törölt fájl. */
-  forceRedownload(library: LibraryConfig, order: number): void {
-    this.#update(library.id, order, { state: "queued", force: true, error: undefined, progress: undefined });
+  /**
+   * Egy tétel kényszerített újraletöltése (archívum figyelmen kívül) — pl. törölt
+   * fájl, vagy más formátumban kért újraletöltés (`formatOverride`).
+   */
+  forceRedownload(library: LibraryConfig, order: number, formatOverride?: FormatOverride): void {
+    this.#update(library.id, order, {
+      state: "queued",
+      force: true,
+      formatOverride,
+      error: undefined,
+      progress: undefined,
+    });
     this.#stopping = false;
     this.paused = false;
     this.#fillSlots();
@@ -428,7 +438,9 @@ class DownloadsStore {
     this.#pendingStarts++;
     this.#update(libId, order, { state: "resolving", progress: undefined, error: undefined });
     try {
-      const settings = effectiveSettings(config.config, library);
+      const base = effectiveSettings(config.config, library);
+      // Egyszeri formátum-felülírás (újraletöltés más formátumban), ha a tételen van.
+      const settings = item.formatOverride ? applyFormatOverride(base, item.formatOverride) : base;
       const args = buildArguments({
         settings,
         sourceType: library.sourceType,
@@ -447,7 +459,7 @@ class DownloadsStore {
     } catch (e) {
       this.#pendingStarts--;
       const err = toAppError(e);
-      this.#update(libId, order, { state: "failed", error: err.message, force: undefined });
+      this.#update(libId, order, { state: "failed", error: err.message, force: undefined, formatOverride: undefined });
       this.#record(libId, item, "failed", err.message);
       log.add("app", "error", `Nem sikerült elindítani: ${item.title} — ${err.technicalDetails ?? err.message}`);
       this.#onSlotSettled(); // a felszabadult kapacitással a következőt (vagy leállás zárása)
@@ -471,16 +483,19 @@ class DownloadsStore {
     const item = this.itemsFor(libId).find((i) => i.order === order);
     if (item && item.state !== "skipped" && item.state !== "failed") {
       if (this.#stopping) {
-        this.#update(libId, order, { state: "cancelled", force: undefined });
+        this.#update(libId, order, { state: "cancelled", force: undefined, formatOverride: undefined });
         this.#record(libId, item, "cancelled");
       } else if (e.success) {
-        this.#update(libId, order, { state: "completed", progress: 100, force: undefined });
+        this.#update(libId, order, { state: "completed", progress: 100, force: undefined, formatOverride: undefined });
         this.#record(libId, item, "completed");
         log.add("app", "info", `Kész: ${item.title}`);
       } else {
         const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
         const patch = failurePatch(item, config.config.global.autoRetryFailed, err);
-        this.#update(libId, order, { ...patch, force: undefined });
+        // Auto-retry visszasorolásnál a force/formatOverride megmarad, hogy a kör
+        // ugyanazt a műveletet ismételje; végleges hibánál törlődnek.
+        const clears = patch.state === "queued" ? {} : { force: undefined, formatOverride: undefined };
+        this.#update(libId, order, { ...patch, ...clears });
         if (patch.state === "queued") {
           log.add("app", "warn", `Sikertelen, újrapróbálás (${patch.attempts}.): ${item.title}`);
         } else {

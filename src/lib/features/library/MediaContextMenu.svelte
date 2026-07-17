@@ -47,6 +47,12 @@
     if (lib && order !== undefined) downloads.forceRedownload(lib, order);
   }
 
+  function redownloadOtherFormat(): void {
+    const order = menu?.order;
+    close();
+    if (order !== undefined) ui.redownloadOrder = order;
+  }
+
   function skip(): void {
     const lib = library;
     const order = menu?.order;
@@ -93,6 +99,9 @@
     {#if canRedownload}
       <button class="ci" role="menuitem" onclick={redownload}>
         <Icon name="refresh-cw" size={16} />Újraletöltés (archívum kihagyása)
+      </button>
+      <button class="ci" role="menuitem" onclick={redownloadOtherFormat}>
+        <Icon name="film" size={16} />Újraletöltés más formátumban…
       </button>
     {/if}
     {#if canSkip}
