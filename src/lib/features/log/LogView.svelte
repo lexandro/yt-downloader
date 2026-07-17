@@ -2,6 +2,7 @@
   import Icon from "$lib/components/Icon.svelte";
   import { log, type LogLevel } from "$lib/state/log.svelte";
   import { ui } from "$lib/state/ui.svelte";
+  import { pickSavePath, writeFile } from "$lib/ipc";
 
   let filter = $state<LogLevel | "all">("all");
 
@@ -23,6 +24,18 @@
       // vágólap nem elérhető
     }
   }
+
+  /** A teljes napló mentése szövegfájlba (log export). */
+  async function saveToFile(): Promise<void> {
+    const dest = await pickSavePath("yt-downloader-log.txt");
+    if (!dest) return;
+    try {
+      await writeFile(dest, log.asText());
+      log.add("app", "info", `Napló mentve: ${dest}`);
+    } catch {
+      log.add("app", "error", "A napló mentése nem sikerült.");
+    }
+  }
 </script>
 
 <div class="main">
@@ -35,6 +48,7 @@
       {/each}
     </div>
     <button class="btn outline sm" onclick={copy}><Icon name="scroll-text" />Másolás</button>
+    <button class="btn outline sm" onclick={saveToFile}><Icon name="download" />Mentés fájlba</button>
     <button class="btn outline sm" onclick={() => log.clear()}><Icon name="x" />Törlés</button>
   </div>
 

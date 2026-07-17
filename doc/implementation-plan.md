@@ -106,6 +106,24 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   **Ütemezés** (időzített frissítés/letöltés, Windows Task Scheduler): a **12. szakaszhoz** sorolva,
   ahol a többi kényelmi/ütemezési funkcióval együtt készül.
 
+### 9. Előzmények és diagnosztika — KÉSZ (4 részben)
+- **9/1 (core + Rust):** `core/history` — `HistoryEntry`, gyár, JSONL sorosítás + toleráns
+  visszaolvasás (sérült sor kimarad); Rust `read_history`/`append_history`/`clear_history`
+  (`runtime/history.jsonl`, append-only); a letöltő a terminális kimeneteket rögzíti
+  (completed / végleges failed / cancelled — az auto-retry köztes körei nem).
+- **9/2 (UI):** `HistoryView` a placeholder helyett — kimenet-szűrő, keresés
+  (cím/könyvtár/URL), státusz-chipek, fájl megnyitása, megerősített törlés.
+- **9/3 (újraletöltés más formátumban):** `FormatOverride` a tételen (egyszeri),
+  tiszta `applyFormatOverride` (preset rávetítés, pontos `-f` és egyedi bitráta
+  semlegesítés), kontextusmenü + dialóg. Javítás: a force/formatOverride túléli az
+  auto-retry visszasorolást (a kör ugyanazt a műveletet ismétli).
+- **9/4 (diagnosztika):** napló „Mentés fájlba"; `core/diagnostics` — riport-szövegépítés
+  + konfig-kitakarás (proxy, cookie-fájl, nyers argumentumok → `[ELREJTVE]`);
+  Rust `export_support_bundle` (frontend által összeállított szövegfájlok ZIP-be,
+  lapos fájlnév-validálással); Environment nézet: „Diagnosztika mentése" és
+  „Support-csomag mentése". A hiányzó fájl felismerés a 4. szakasz óta él
+  (`#checkMissing` + `missing` állapot + kényszerített újraletöltés).
+
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.
   Új profil-mezők (mind additív, no-op alapon): `cookieSource`/`cookieBrowser`/`cookieFile`,

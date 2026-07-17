@@ -101,6 +101,8 @@ export const hu = {
     version: "Verzió",
     path: "Elérési út",
     source: "Forrás",
+    saveDiagnostics: "Diagnosztika mentése",
+    saveSupportBundle: "Support-csomag mentése",
   },
 
   history: {

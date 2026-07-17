@@ -34,4 +34,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 8. Párhuzamos letöltés — **kész** (core ütemező, több-slotos motor, globális +
       könyvtárankénti limit, per-tétel prioritás, pause/resume, drag&drop, auto-retry);
       az ütemezés a 12. szakaszhoz került
-- [ ] 9. Előzmények/diagnosztika · 10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók
+- [x] 9. Előzmények/diagnosztika — **kész** (history.jsonl + Előzmények nézet, hiányzó fájl
+      felismerés, újraletöltés más formátumban, log export, diagnosztikai riport,
+      support-csomag érzékeny adatok nélkül)
+- [ ] 10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók

@@ -5,6 +5,7 @@
   import { environment } from "$lib/state/environment.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { runSelfTest, cancelProcess, onProcessOutput, onProcessExit } from "$lib/ipc";
+  import { saveDiagnostics, saveSupportBundle } from "./diagnostics";
   import type { ToolInfo } from "$lib/core/environment/types";
 
   const report = $derived(environment.report);
@@ -54,6 +55,12 @@
   <div class="ehead">
     <button class="btn outline sm" onclick={() => ui.setView("library")}><Icon name="x" />Vissza</button>
     <h2>{hu.env.title}</h2>
+    <button class="btn outline sm" onclick={() => void saveDiagnostics()}>
+      <Icon name="scroll-text" />{hu.env.saveDiagnostics}
+    </button>
+    <button class="btn outline sm" onclick={() => void saveSupportBundle()}>
+      <Icon name="layers" />{hu.env.saveSupportBundle}
+    </button>
     <button class="btn outline sm" onclick={() => environment.check()} disabled={environment.phase === "checking"}>
       <Icon name="refresh-cw" spin={environment.phase === "checking"} />{hu.env.recheck}
     </button>

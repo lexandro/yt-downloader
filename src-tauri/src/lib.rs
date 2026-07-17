@@ -79,6 +79,7 @@ pub fn run() {
             data_fs::append_history,
             data_fs::clear_history,
             backup::export_backup,
+            backup::export_support_bundle,
             backup::read_backup_manifest,
             backup::import_backup,
             tools::check_environment,

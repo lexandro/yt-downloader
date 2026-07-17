@@ -2,6 +2,7 @@
 // Minden más kód tiszta .ts/.svelte marad — így a logika Node alatt tesztelhető,
 // és egyetlen helyen auditálható, mi éri el a natív oldalt. Új natív képességet
 // ide vezess be, típusos wrapper-függvényként.
+import { getVersion } from "@tauri-apps/api/app";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -122,6 +123,19 @@ export function watchPath(
 /** A beállítások exportálása ZIP-be (config.toml + sources + archives). */
 export function exportBackup(dest: string): Promise<void> {
   return invoke<void>("export_backup", { dest });
+}
+
+/** Egy support-csomag fájlja: lapos név + már kitakart szöveges tartalom. */
+export type BundleFile = { name: string; content: string };
+
+/** Support-csomag (ZIP) írása a frontend által összeállított szövegfájlokból. */
+export function exportSupportBundle(dest: string, files: BundleFile[]): Promise<void> {
+  return invoke<void>("export_support_bundle", { dest, files });
+}
+
+/** Az alkalmazás verziója (tauri.conf.json a forrás). */
+export function appVersion(): Promise<string> {
+  return getVersion();
 }
 
 /** Egy backup ZIP manifestje (a config.toml validálásához, kicsomagolás nélkül). */
