@@ -98,10 +98,43 @@ builtin = true
   splitChapters   = false
   skipExisting    = true
   subfolderTemplate = ""
+
+  # --- Haladó beállítások (7. szakasz). Alapból no-op: üres/none/off/0 → nincs extra argumentum. ---
+  cookieSource   = "none"           # none | browser | file
+  cookieBrowser  = ""               # browser esetén: chrome | firefox | edge | ...
+  cookieFile     = ""               # file esetén: Netscape-cookie fájl útja
+  proxy          = ""               # http/https/socks proxy URL
+  rateLimit      = ""               # yt-dlp --limit-rate (pl. "2M", "500K"); érvénytelen = korlátlan
+  retries        = 10               # letöltés és fragment újrapróbálkozás (0 = nincs)
+  sponsorBlock   = "off"            # off | mark | remove
+  writeSubtitles = false
+  subtitleLangs  = "en"             # yt-dlp --sub-langs (pl. "hu,en")
+  embedSubtitles = false
+  extraArgs      = []               # egyedi nyers yt-dlp argumentumok, TOKENIZÁLT tömbként
+  # formátum-csoport (7/2): üres/any/auto → a preset dönt
+  formatSelector    = ""            # pontos yt-dlp -f kifejezés; felülírja a preset formátumot
+  videoCodec        = "any"         # any | h264 | h265 | av1 | vp9  (lágy --format-sort)
+  container         = "auto"        # auto | mp4 | mkv | webm  (videó egyesítési konténer)
+  customAudioBitrate = ""           # pl. "192K"; ha érvényes, felülírja a hangminőségi presetet
+  ffmpegArgs        = ""            # egyedi FFmpeg utófeldolgozó-argumentumok (--postprocessor-args ffmpeg:)
 ```
 
 **Öröklési lánc**: `global` → `profile.settings` → `library.overrides`. A UI-ban jelölni kell,
 mi örökölt és mi felülírt (design 06/08 képernyő).
+
+**Windows-tiltott karakterek (`windowsSafeName = true`)**: a yt-dlp alapból zavaró lookalike
+karakterekre cserélné a tiltottakat a fájlnévben (pl. `/`→`⧸`, `:`→`：`, `|`→`｜`). Ehelyett a
+címhez/előadóhoz/albumhoz tartozó metaadat-mezőkben MÉG a névsablon kiértékelése előtt `_`-ra
+cseréljük őket (`--replace-in-metadata`), így a fájlnév egyezik az UI-előnézettel
+(`core/naming/sanitizeWindowsFilename`). A cserélt mezőkészlet a beépített névstílusokat fedi
+(`title, artist, uploader, creator, channel, track, album, playlist_title`). Mellékhatás: a
+beágyazott (`--embed-metadata`) címke is `_`-t kap az érintett karaktereknél. Korlát: egyedi
+`filenameTemplate`, amely ezen kívüli mezőt használ, arra a yt-dlp lookalike-cseréje marad.
+
+**Nyers argumentumok biztonsága**: az `extraArgs` mindig string-**tömbként** tárolódik, nem
+szövegként. A UI a felhasználó által beírt sort a `core/args/tokenizeArgs`-szal bontja tokenekre
+(idézőjel-csoportosítás, backslash- és változó-behelyettesítés NÉLKÜL), és a process argv-jébe
+közvetlenül kerül — **soha nem fut shell stringként**.
 
 ## 4. `sources/<id>.txt`
 

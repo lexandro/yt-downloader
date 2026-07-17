@@ -11,9 +11,13 @@ import type {
   VideoQuality,
   FilenameStyle,
   NumberingWidth,
+  CookieSource,
+  SponsorBlockMode,
+  VideoCodec,
+  VideoContainer,
 } from "../domain/profile";
 import { DEFAULT_PROFILE_SETTINGS } from "./defaults";
-import { asRecord, bool, int, oneOf, str } from "./coerce";
+import { asRecord, bool, int, oneOf, str, strArray } from "./coerce";
 
 const CONTENT_TYPES: ContentType[] = ["audio", "video"];
 const AUDIO_FORMATS: AudioFormat[] = ["mp3", "m4a", "opus", "original"];
@@ -35,6 +39,10 @@ const FILENAME_STYLES: FilenameStyle[] = [
   "playlist-title",
   "custom",
 ];
+const COOKIE_SOURCES: CookieSource[] = ["none", "browser", "file"];
+const SPONSORBLOCK_MODES: SponsorBlockMode[] = ["off", "mark", "remove"];
+const VIDEO_CODECS: VideoCodec[] = ["any", "h264", "h265", "av1", "vp9"];
+const VIDEO_CONTAINERS: VideoContainer[] = ["auto", "mp4", "mkv", "webm"];
 
 // A settings kulcsai → az adott kulcs kényszerítője a defaultból kiindulva.
 type Key = keyof ProfileSettings;
@@ -57,9 +65,29 @@ function coerceKey(key: Key, raw: unknown, base: ProfileSettings): ProfileSettin
       return int(raw, base.numberingStart, 0);
     case "maxFilenameLen":
       return int(raw, base.maxFilenameLen, 1);
+    case "retries":
+      return int(raw, base.retries, 0);
+    case "cookieSource":
+      return oneOf(raw, COOKIE_SOURCES, base.cookieSource);
+    case "sponsorBlock":
+      return oneOf(raw, SPONSORBLOCK_MODES, base.sponsorBlock);
+    case "videoCodec":
+      return oneOf(raw, VIDEO_CODECS, base.videoCodec);
+    case "container":
+      return oneOf(raw, VIDEO_CONTAINERS, base.container);
+    case "extraArgs":
+      return strArray(raw);
     case "filenameTemplate":
     case "album":
     case "subfolderTemplate":
+    case "cookieBrowser":
+    case "cookieFile":
+    case "proxy":
+    case "rateLimit":
+    case "subtitleLangs":
+    case "formatSelector":
+    case "customAudioBitrate":
+    case "ffmpegArgs":
       return str(raw, base[key]);
     default:
       // a maradék mind boolean

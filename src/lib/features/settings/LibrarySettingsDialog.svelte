@@ -1,12 +1,15 @@
 <script lang="ts">
   import Modal from "$lib/components/Modal.svelte";
   import Icon from "$lib/components/Icon.svelte";
+  import AdvancedSettingsFields from "./AdvancedSettingsFields.svelte";
   import { ui } from "$lib/state/ui.svelte";
   import { config } from "$lib/state/config.svelte";
   import { pickFolder } from "$lib/ipc";
   import { effectiveSettings } from "$lib/core/config/effective";
   import { diffSettings } from "$lib/core/config/overrides";
+  import { normalizeOverrides } from "$lib/core/config/normalize-profile";
   import { DEFAULT_PROFILE_SETTINGS } from "$lib/core/config/defaults";
+  import { hasAdvancedSettings } from "$lib/core/config/advanced-keys";
   import { filenamePreview } from "$lib/core/naming/preview";
   import type { ProfileSettings, ContentType } from "$lib/core/domain/profile";
 
@@ -22,6 +25,8 @@
   let targetFolder = $state(library?.targetFolder ?? "");
   let profileId = $state(library?.profileId ?? "music-collection");
   let busy = $state(false);
+  // Már testreszabott haladó beállításnál nyitva indul, hogy látható legyen.
+  let showAdvanced = $state(hasAdvancedSettings(s));
 
   const preview = $derived(filenamePreview(s));
 
@@ -70,7 +75,9 @@
         name: name.trim() || (library?.name ?? "Könyvtár"),
         targetFolder: targetFolder.trim(),
         profileId,
-        overrides: diffSettings(s, base),
+        // normalizeOverrides visszakényszeríti az érvénytelen mezőket (pl. a kiürített
+        // szám-input null-ját) — így sose kerül null/rossz típus a szerializálásba.
+        overrides: normalizeOverrides(diffSettings(s, base)),
       });
       ui.settingsLib = null;
     } finally {
@@ -197,6 +204,14 @@
     <button class="sw" class:on={s.splitChapters} aria-pressed={s.splitChapters} aria-label="Fejezetek külön fájlba" onclick={() => (s.splitChapters = !s.splitChapters)}></button>
   </div>
 
+  <button class="adv-toggle" aria-expanded={showAdvanced} onclick={() => (showAdvanced = !showAdvanced)}>
+    <Icon name={showAdvanced ? "chevron-down" : "chevron-right"} size={16} />
+    Haladó beállítások
+  </button>
+  {#if showAdvanced}
+    <AdvancedSettingsFields {s} />
+  {/if}
+
   {#snippet footer()}
     <button class="btn outline sm" onclick={() => (ui.settingsLib = null)}>Mégse</button>
     <button class="btn prim sm" onclick={save} disabled={busy}><Icon name="check" />Mentés</button>
@@ -210,5 +225,26 @@
   }
   .row .input {
     flex: 1;
+  }
+  .adv-toggle {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    margin-top: 18px;
+    padding: 12px 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--color-divider);
+    cursor: pointer;
+    font-family: var(--font-heading);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--color-neutral-500);
+  }
+  .adv-toggle:hover {
+    color: var(--color-text);
   }
 </style>

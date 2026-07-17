@@ -48,6 +48,8 @@
   import PanelRightClose from "@lucide/svelte/icons/panel-right-close";
   import Play from "@lucide/svelte/icons/play";
   import ExternalLink from "@lucide/svelte/icons/external-link";
+  import ChevronDown from "@lucide/svelte/icons/chevron-down";
+  import ChevronRight from "@lucide/svelte/icons/chevron-right";
 
   const REGISTRY: Record<string, Component> = {
     minus: Minus,
@@ -95,6 +97,8 @@
     "panel-right-close": PanelRightClose,
     play: Play,
     "external-link": ExternalLink,
+    "chevron-down": ChevronDown,
+    "chevron-right": ChevronRight,
   };
 </script>
 

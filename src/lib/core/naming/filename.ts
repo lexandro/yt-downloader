@@ -1,8 +1,12 @@
 // Windows-kompatibilis fájlnévképzés. A tényleges nevet a yt-dlp `-o` sablon adja,
 // de az UI-előnézethez és a validáláshoz ugyanezt a szűrést használjuk.
 
-// Windowson tiltott karakterek fájlnévben.
-const INVALID = /[<>:"/\\|?*]/g;
+// Windowson tiltott karakterek fájlnévben — NYERS készlet, egyetlen forrás. Ezt használja
+// a preview-szűrés (lentebb) és a yt-dlp `--replace-in-metadata` regex is (buildArguments),
+// hogy a letöltött fájlnév biztosan egyezzen az előnézettel.
+export const WINDOWS_RESERVED_CHARS = '<>:"/\\|?*';
+// Regex-karakterosztály a nyers készletből (a `\`-t escape-elve).
+const INVALID = new RegExp(`[${WINDOWS_RESERVED_CHARS.replace(/\\/g, "\\\\")}]`, "g");
 // Vezérlőkarakterek (0x00–0x1F).
 // eslint-disable-next-line no-control-regex
 const CONTROL = new RegExp("[\x00-\x1f]", "g");

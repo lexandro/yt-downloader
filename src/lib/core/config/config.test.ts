@@ -105,4 +105,13 @@ describe("normalizeConfig — rekonciliálás", () => {
     });
     expect(cfg.libraries[0].overrides).toEqual({ audioFormat: "opus" });
   });
+
+  it("az override érvénytelen szám-értékét (kiürített input → null) alapértelmezésre kényszeríti", () => {
+    // A UI kiürített type=number inputja null-t ad; ez sose kerülhet a TOML-be (dobna).
+    const cfg = normalizeConfig({
+      libraries: [{ id: "a", overrides: { retries: null, numberingStart: null } }],
+    });
+    expect(cfg.libraries[0].overrides.retries).toBe(10);
+    expect(cfg.libraries[0].overrides.numberingStart).toBe(1);
+  });
 });

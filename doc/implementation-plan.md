@@ -72,9 +72,29 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   frissítés/új elemek; globális frissítés; Explorer-nyitás; CI zöld; Windows artifact; nincs adatvesztés,
   nincs dekoratív-only vezérlő. → megállás felülvizsgálatra.
 
-## MVP utáni sorrend (nem ebben a menetben)
-7. Advanced settings · 8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
+## MVP utáni sorrend
+8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
 10. Managed tools · 11. Alkalmazásfrissítés (Tauri updater / portable, `mdedit` minta) · 12. Kényelmi funkciók.
+
+### 7. Advanced settings — folyamatban (3 részre bontva)
+- **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.
+  Új profil-mezők (mind additív, no-op alapon): `cookieSource`/`cookieBrowser`/`cookieFile`,
+  `proxy`, `rateLimit`, `retries`, `sponsorBlock`, `writeSubtitles`/`subtitleLangs`/`embedSubtitles`,
+  `extraArgs`. `core/args/tokenizeArgs` (idézőjel-csoportosítás, NINCS shell), `core/ytdlp/advancedArgs`,
+  a `buildArguments` beépítés (egyedi argumentumok a `--no-playlist` után, URL előtt), tömb-tudatos
+  `diffSettings`. Teljes vitest-lefedettség.
+- **7/2. rész — KÉSZ (core):** formátum-csoport. Új mezők: `formatSelector` (pontos `-f`,
+  felülírja a presetet), `videoCodec` (lágy `--format-sort`), `container` (egyesítési konténer,
+  felülírja a preset merge-formátumát), `customAudioBitrate` (felülírja a hangminőségi presetet),
+  `ffmpegArgs` (`--postprocessor-args ffmpeg:` — egy argv-elem, nem shell string). `formatSelector.ts`
+  átdolgozva kis, tiszta függvényekre; FFmpeg-arg az `advancedArgs`-ban. Teljes vitest-lefedettség.
+- **7/3a. rész — KÉSZ (UI):** haladó szekciók a könyvtár-beállítás modálban. Új
+  `AdvancedSettingsFields.svelte` (formátum/hálózat-cookie/feldolgozás/egyedi argumentumok),
+  „Haladó beállítások" lenyíló a `LibrarySettingsDialog`-ban (már testreszabott haladó
+  beállításnál nyitva indul — `core/config/advanced-keys`), cookie-fájl tallózó, egyedi
+  argumentumok textarea `tokenizeArgs`/`argsToText`-tel. Chevron ikonok az Icon-regiszterbe.
+- **7/3b. rész (UI):** profilkezelés — profil-CRUD core (`profile-ops`) + config-store metódusok +
+  Profilok nézet (létrehozás/átnevezés/másolás/törlés, alapértelmezett profil).
 
 ## Ellenőrzőlista minden szakasz végén
 `bun run typecheck` · `bun run test` · `bun run build` · `cargo fmt --check` ·

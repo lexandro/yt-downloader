@@ -28,5 +28,8 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 
 ## MVP után
 
-7. Advanced settings · 8. Párhuzamos letöltés · 9. Előzmények/diagnosztika ·
-10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók.
+- [~] 7. Advanced settings — **7/1. és 7/2. rész kész** (core: cookie/proxy/rate-limit/retry/
+      SponsorBlock/feliratok + biztonságos nyers yt-dlp argumentumok; formátum-csoport: pontos
+      formátumválasztó, kodek, konténer, bitráta, FFmpeg args); hátra: 7/3 haladó UI + profilkezelés
+- [ ] 8. Párhuzamos letöltés · 9. Előzmények/diagnosztika · 10. Managed tools ·
+      11. Alkalmazásfrissítés · 12. Kényelmi funkciók

@@ -32,3 +32,11 @@ export function strArray(v: unknown): string[] {
 export function recordArray(v: unknown): Record<string, unknown>[] {
   return Array.isArray(v) ? v.map(asRecord) : [];
 }
+
+/** Érték szerinti egyenlőség; a tömböket elemenként hasonlítja (a beállítás-mezőkhöz). */
+export function valuesEqual(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) {
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+  return a === b;
+}

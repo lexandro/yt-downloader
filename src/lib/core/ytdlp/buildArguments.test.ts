@@ -61,4 +61,36 @@ describe("buildArguments", () => {
     const oIdx = args.indexOf("-o");
     expect(args[oIdx + 1]).toContain("D:\\Zene\\Jazz\\%(uploader)s\\");
   });
+
+  it("egyedi argumentumok a --no-playlist után, az URL előtt", () => {
+    const args = buildArguments(input({ extraArgs: ["--yes-playlist", "--geo-bypass"] }));
+    const noPl = args.indexOf("--no-playlist");
+    const yes = args.indexOf("--yes-playlist");
+    const urlIdx = args.indexOf("https://youtube.com/watch?v=abc");
+    expect(noPl).toBeGreaterThan(-1);
+    expect(yes).toBeGreaterThan(noPl);
+    expect(urlIdx).toBe(args.length - 1);
+    expect(yes).toBeLessThan(urlIdx);
+  });
+
+  it("haladó opciók bekerülnek (cookie-fájl)", () => {
+    const args = buildArguments(input({ cookieSource: "file", cookieFile: "C:\\c.txt" }));
+    expect(args[args.indexOf("--cookies") + 1]).toBe("C:\\c.txt");
+  });
+
+  it("windowsSafeName: tiltott karakterek _-ra cserélve a metaadatban (nem lookalike)", () => {
+    const args = buildArguments(input({ windowsSafeName: true }));
+    const i = args.indexOf("--replace-in-metadata");
+    expect(i).toBeGreaterThan(-1);
+    expect(args[i + 1]).toContain("title");
+    expect(args[i + 2]).toBe('[<>:"/\\\\|?*]');
+    expect(args[i + 3]).toBe("_");
+    expect(args).toContain("--windows-filenames");
+  });
+
+  it("windowsSafeName kikapcsolva → nincs csere és nincs --windows-filenames", () => {
+    const args = buildArguments(input({ windowsSafeName: false }));
+    expect(args).not.toContain("--replace-in-metadata");
+    expect(args).not.toContain("--windows-filenames");
+  });
 });

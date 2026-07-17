@@ -14,4 +14,17 @@ describe("diffSettings", () => {
       numberingStart: 5,
     });
   });
+
+  it("azonos tartalmú extraArgs tömb NEM override (érték szerinti összehasonlítás)", () => {
+    const base = { ...DEFAULT_PROFILE_SETTINGS, extraArgs: ["--geo-bypass"] };
+    const edited = { ...DEFAULT_PROFILE_SETTINGS, extraArgs: ["--geo-bypass"] };
+    expect(diffSettings(edited, base)).toEqual({});
+  });
+
+  it("eltérő extraArgs tömb override-ként megjelenik", () => {
+    const edited = { ...DEFAULT_PROFILE_SETTINGS, extraArgs: ["--geo-bypass"] };
+    expect(diffSettings(edited, DEFAULT_PROFILE_SETTINGS)).toEqual({
+      extraArgs: ["--geo-bypass"],
+    });
+  });
 });

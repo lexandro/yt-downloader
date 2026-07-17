@@ -46,6 +46,22 @@ export const DEFAULT_PROFILE_SETTINGS: ProfileSettings = {
   splitChapters: false,
   skipExisting: true,
   subfolderTemplate: "",
+  cookieSource: "none",
+  cookieBrowser: "",
+  cookieFile: "",
+  proxy: "",
+  rateLimit: "",
+  retries: 10,
+  sponsorBlock: "off",
+  writeSubtitles: false,
+  subtitleLangs: "en",
+  embedSubtitles: false,
+  extraArgs: [],
+  formatSelector: "",
+  videoCodec: "any",
+  container: "auto",
+  customAudioBitrate: "",
+  ffmpegArgs: "",
 };
 
 function profile(id: string, name: string, overrides: Partial<ProfileSettings>): Profile {
