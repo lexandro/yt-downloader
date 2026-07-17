@@ -7,7 +7,7 @@
 import type { MediaItem, DownloadState } from "../core/domain/media";
 import type { LibraryConfig } from "../core/domain/library";
 import type { ProcessOutput, ProcessExit } from "../ipc";
-import { parseUrlList, extractUrls } from "../core/urllist/url-list";
+import { parseUrlList, extractUrls, reorderUrls, serializeUrlList } from "../core/urllist/url-list";
 import { extractYouTubeId } from "../core/urllist/youtube";
 import { diffPlaylist } from "../core/playlist/diff";
 import { effectiveSettings } from "../core/config/effective";
@@ -22,6 +22,7 @@ import { config } from "./config.svelte";
 import { log } from "./log.svelte";
 import {
   readSourceList,
+  writeSourceList,
   fetchMetadata,
   fetchPlaylist,
   runYtdlp,
@@ -323,6 +324,30 @@ class DownloadsStore {
   /** Egy sorban álló tétel prioritásának állítása (nagyobb = előbb indul). */
   setPriority(libId: string, order: number, priority: number): void {
     this.#update(libId, order, { priority });
+  }
+
+  /**
+   * Egy URL-listás tétel áthelyezése a listában (drag&drop). A sorrend a
+   * `sources/<id>.txt`-be íródik (komment-megőrzéssel). Aktív letöltés közben tiltott,
+   * hogy a futó tétel ne ugorjon pozíciót (és ne törjön az order szerinti event-routing).
+   */
+  async reorderItem(library: LibraryConfig, from: number, to: number): Promise<void> {
+    if (library.sourceType !== "url-list" || from === to) return;
+    if (activeCount(this.itemsFor(library.id)) > 0) return;
+    const items = [...this.itemsFor(library.id)];
+    if (from < 0 || to < 0 || from >= items.length || to >= items.length) return;
+    // 1) UI-lista átrendezése + újraszámozás (order = pozíció).
+    const [moved] = items.splice(from, 1);
+    items.splice(to, 0, moved);
+    this.byLib[library.id] = items.map((it, i) => ({ ...it, order: i + 1 }));
+    // 2) Forrásfájl átrendezése ugyanígy (komment-megőrzéssel) és mentése.
+    try {
+      const text = (await readSourceList(library.id)) ?? "";
+      await writeSourceList(library.id, serializeUrlList(reorderUrls(parseUrlList(text), from, to)));
+    } catch (e) {
+      log.add("app", "error", `A forráslista sorrendjének mentése nem sikerült: ${toAppError(e).message}`);
+    }
+    void this.#persistCache(library.id);
   }
 
   /** Egy tétel előrevétele: a könyvtár legmagasabb prioritása fölé emeli, majd feltölti a slotokat. */

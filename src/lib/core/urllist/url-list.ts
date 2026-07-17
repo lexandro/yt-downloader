@@ -50,3 +50,38 @@ export function findDuplicateUrls(urls: string[]): string[] {
 export function urlsToLines(urls: string[]): UrlLine[] {
   return urls.map((url) => ({ type: "url", url }));
 }
+
+// Egy URL a fölötte álló komment-/üres sorokkal együtt (azok az URL „fejléce").
+type UrlBlock = { lead: UrlLine[]; url: UrlLine };
+
+function toBlocks(lines: UrlLine[]): { blocks: UrlBlock[]; trailing: UrlLine[] } {
+  const blocks: UrlBlock[] = [];
+  let lead: UrlLine[] = [];
+  for (const line of lines) {
+    if (line.type === "url") {
+      blocks.push({ lead, url: line });
+      lead = [];
+    } else {
+      lead.push(line);
+    }
+  }
+  return { blocks, trailing: lead }; // a maradék az utolsó URL utáni záró sorok
+}
+
+/**
+ * Egy URL áthelyezése a `from` pozícióról a `to` pozícióra (URL-indexek, a kommentek
+ * nélkül számolva). Minden URL a fölötte álló komment-/üres soraival együtt mozog; a
+ * záró sorok a végén maradnak. Érvénytelen indexnél a bemenetet adja vissza.
+ */
+export function reorderUrls(lines: UrlLine[], from: number, to: number): UrlLine[] {
+  const { blocks, trailing } = toBlocks(lines);
+  if (from === to || from < 0 || to < 0 || from >= blocks.length || to >= blocks.length) {
+    return lines;
+  }
+  const [moved] = blocks.splice(from, 1);
+  blocks.splice(to, 0, moved);
+  const out: UrlLine[] = [];
+  for (const b of blocks) out.push(...b.lead, b.url);
+  out.push(...trailing);
+  return out;
+}

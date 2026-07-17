@@ -10,6 +10,10 @@
   const library = $derived(libraries.selected);
   const items = $derived(library ? downloads.itemsFor(library.id) : []);
   const stats = $derived(summarize(items));
+  // Átrendezés csak URL-listás könyvtárban és csak amíg nem fut letöltés (az aktív ne ugorjon).
+  const canReorder = $derived(
+    !!library && library.sourceType === "url-list" && !downloads.isDownloading(library.id),
+  );
 
   // A kijelölt könyvtár médialistájának betöltése (URL-lista → tételek + metadata).
   $effect(() => {
@@ -30,7 +34,11 @@
     </div>
     <div class="content">
       {#if items.length > 0}
-        <MediaTable {items} />
+        <MediaTable
+          {items}
+          draggable={canReorder}
+          onReorder={(from, to) => library && void downloads.reorderItem(library, from, to)}
+        />
       {:else}
         <div class="empty">
           <Icon name="link" size={40} />

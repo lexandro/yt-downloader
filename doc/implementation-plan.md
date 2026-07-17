@@ -95,8 +95,11 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   befejeződnek, új nem indul), `resumeQueue` (feltölti a slotokat). A `#fillSlots` a `paused`-ot is
   figyeli; az explicit indítás-belépők és a `cancelActive` (hard-stop) feloldják. Toolbar és Menubar:
   Szüneteltetés ⇄ Folytatás toggle + külön Leállítás.
-- **8/3c. rész (UI + engine):** drag&drop átrendezés (a sorrend perzisztálása — URL-listánál a
-  `sources/<id>.txt`, az aktív tétel nem ugrik); ütemezés és auto-retry policy külön al-részben.
+- **8/3c. rész — KÉSZ (UI + engine):** **drag&drop átrendezés** URL-listás könyvtárban. Tiszta
+  `core/urllist/reorderUrls` (minden URL a fölötte álló kommentjeivel mozog, komment-megőrzés);
+  `downloads.reorderItem` a `byLib`-et és a `sources/<id>.txt`-et is átrendezi. Csak URL-listánál és
+  csak amíg nem fut letöltés (kétszeresen védve — az aktív tétel nem ugrik). `MediaTable` HTML5 drag&drop.
+- **8/4. rész (opcionális):** ütemezés (időzített frissítés/letöltés) + sikertelenek auto-retry policy-je.
 
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.

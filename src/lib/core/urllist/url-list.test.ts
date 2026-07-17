@@ -6,6 +6,7 @@ import {
   normalizePaste,
   findDuplicateUrls,
   urlsToLines,
+  reorderUrls,
 } from "./url-list";
 
 const SAMPLE = `# Jazz forrás
@@ -55,5 +56,31 @@ describe("findDuplicateUrls", () => {
 describe("urlsToLines", () => {
   it("tiszta URL-tömbből url-sorokat épít", () => {
     expect(serializeUrlList(urlsToLines(["x", "y"]))).toBe("x\ny");
+  });
+});
+
+describe("reorderUrls", () => {
+  const lines = () =>
+    parseUrlList(["# A fejléce", "A", "# B fejléce", "B", "C", "# záró"].join("\n"));
+
+  it("a mozgatott URL a saját komment-fejlécével együtt kerül át", () => {
+    // B (index 1) az elejére (index 0)
+    const out = serializeUrlList(reorderUrls(lines(), 1, 0));
+    expect(out).toBe(["# B fejléce", "B", "# A fejléce", "A", "C", "# záró"].join("\n"));
+  });
+
+  it("URL-index szerint mozgat (a kommentek nem számítanak indexnek)", () => {
+    // C (index 2) az elejére
+    expect(extractUrls(reorderUrls(lines(), 2, 0))).toEqual(["C", "A", "B"]);
+  });
+
+  it("a záró sorok a végén maradnak", () => {
+    const out = serializeUrlList(reorderUrls(lines(), 0, 2));
+    expect(out.endsWith("# záró")).toBe(true);
+  });
+
+  it("azonos vagy érvénytelen index → változatlan", () => {
+    expect(reorderUrls(lines(), 1, 1)).toEqual(lines());
+    expect(reorderUrls(lines(), 5, 0)).toEqual(lines());
   });
 });
