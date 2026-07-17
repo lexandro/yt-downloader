@@ -31,7 +31,7 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 7. Advanced settings — **kész** (7/1 hálózat/megbízhatóság + nyers argumentumok · 7/2
       formátum-csoport + FFmpeg args · 7/3a haladó beállítási UI · 7/3b profilkezelés: védett
       beépített profilok, blokkolt törlés használatban, közös beállítás-komponensek)
-- [~] 8. Párhuzamos letöltés — **8/1–8/3 kész** (core ütemező, több-slotos motor, globális +
-      könyvtárankénti limit, per-tétel prioritás, pause/resume, drag&drop átrendezés);
-      hátra: 8/4 opcionális (ütemezés + auto-retry policy)
+- [x] 8. Párhuzamos letöltés — **kész** (core ütemező, több-slotos motor, globális +
+      könyvtárankénti limit, per-tétel prioritás, pause/resume, drag&drop, auto-retry);
+      az ütemezés a 12. szakaszhoz került
 - [ ] 9. Előzmények/diagnosztika · 10. Managed tools · 11. Alkalmazásfrissítés · 12. Kényelmi funkciók

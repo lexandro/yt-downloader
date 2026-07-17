@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyProgressEvent, retryFailed, enqueueAll, summarize } from "./queue";
+import { applyProgressEvent, retryFailed, enqueueAll, summarize, failurePatch } from "./queue";
 import type { MediaItem, DownloadState } from "../domain/media";
 
 function item(order: number, state: DownloadState): MediaItem {
@@ -42,6 +42,28 @@ describe("retryFailed / enqueueAll", () => {
   it("enqueueAll a nem-kész tételeket sorba állítja, a készeket békén hagyja", () => {
     const items = [item(1, "pending"), item(2, "completed"), item(3, "failed")];
     expect(enqueueAll(items).map((i) => i.state)).toEqual(["queued", "completed", "queued"]);
+  });
+
+  it("retryFailed nullázza az attempts számlálót (friss próbálkozás)", () => {
+    const it = { ...item(1, "failed"), attempts: 3 };
+    expect(retryFailed([it])[0].attempts).toBeUndefined();
+  });
+});
+
+describe("failurePatch (auto-retry policy)", () => {
+  it("limiten belül visszateszi a sorba, növelt attempts-szel", () => {
+    const patch = failurePatch(item(1, "downloading"), 2, "boom");
+    expect(patch).toEqual({ state: "queued", attempts: 1, error: undefined, progress: undefined });
+  });
+
+  it("a limit elérésekor véglegesen failed", () => {
+    const it = { ...item(1, "downloading"), attempts: 2 };
+    const patch = failurePatch(it, 2, "boom");
+    expect(patch).toEqual({ state: "failed", attempts: 3, error: "boom" });
+  });
+
+  it("limit 0 → azonnal failed (nincs auto-retry)", () => {
+    expect(failurePatch(item(1, "downloading"), 0, "boom").state).toBe("failed");
   });
 });
 

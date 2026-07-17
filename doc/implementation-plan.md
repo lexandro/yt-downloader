@@ -99,7 +99,12 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   `core/urllist/reorderUrls` (minden URL a fölötte álló kommentjeivel mozog, komment-megőrzés);
   `downloads.reorderItem` a `byLib`-et és a `sources/<id>.txt`-et is átrendezi. Csak URL-listánál és
   csak amíg nem fut letöltés (kétszeresen védve — az aktív tétel nem ugrik). `MediaTable` HTML5 drag&drop.
-- **8/4. rész (opcionális):** ütemezés (időzített frissítés/letöltés) + sikertelenek auto-retry policy-je.
+- **8/4. rész — KÉSZ (auto-retry):** sikertelen letöltés automatikus újrapróbálása. Tiszta
+  `core/queue/failurePatch` (limiten belül vissza a sorba növelt `attempts`-szel, különben `failed`);
+  `MediaItem.attempts` mező; globális `autoRetryFailed` beállítás (0 = ki). A manuális `retryFailed`
+  nullázza a számlálót; globális „Sikertelenek újrapróbálása" (`retryAllFailed`) a Menüben.
+  **Ütemezés** (időzített frissítés/letöltés, Windows Task Scheduler): a **12. szakaszhoz** sorolva,
+  ahol a többi kényelmi/ütemezési funkcióval együtt készül.
 
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.

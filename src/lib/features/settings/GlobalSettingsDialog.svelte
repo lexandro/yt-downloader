@@ -14,6 +14,7 @@
   let defaultProfileId = $state(config.config.global.defaultProfileId);
   let concurrentDownloads = $state(config.config.global.concurrentDownloads);
   let maxPerLibraryDownloads = $state(config.config.global.maxPerLibraryDownloads);
+  let autoRetryFailed = $state(config.config.global.autoRetryFailed);
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -35,12 +36,14 @@
     // A kiürített type=number input null/NaN lehet — clamp, hogy sose kerüljön rossz érték a TOML-be.
     const concurrency = Math.max(1, Math.min(8, Math.trunc(Number(concurrentDownloads) || 1)));
     const perLib = Math.max(0, Math.min(8, Math.trunc(Number(maxPerLibraryDownloads) || 0)));
+    const autoRetry = Math.max(0, Math.min(10, Math.trunc(Number(autoRetryFailed) || 0)));
     await config.updateGlobal({
       theme,
       defaultTargetFolder: defaultTargetFolder.trim(),
       defaultProfileId,
       concurrentDownloads: concurrency,
       maxPerLibraryDownloads: perLib,
+      autoRetryFailed: autoRetry,
     });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
@@ -86,6 +89,10 @@
   <div class="setrow">
     <div><div class="lbl">Könyvtárankénti korlát</div><div class="hint">Egy könyvtárból egyszerre ennyi tétel tölthet. 0 = nincs külön korlát.</div></div>
     <input class="input" type="number" min="0" max="8" bind:value={maxPerLibraryDownloads} style="max-width:120px" />
+  </div>
+  <div class="setrow">
+    <div><div class="lbl">Sikertelenek automatikus újrapróbálása</div><div class="hint">Hibás letöltés ennyiszer próbálkozik újra. 0 = nincs auto-retry.</div></div>
+    <input class="input" type="number" min="0" max="10" bind:value={autoRetryFailed} style="max-width:120px" />
   </div>
 
   <div class="set-sec">Tárolás</div>

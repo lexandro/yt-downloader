@@ -10,6 +10,8 @@ export type GlobalSettings = {
   concurrentDownloads: number;
   /** Könyvtáranként egyszerre aktív tételek korlátja; 0 = nincs külön korlát (a globális dönt). */
   maxPerLibraryDownloads: number;
+  /** Sikertelen letöltés automatikus újrapróbálásainak száma; 0 = nincs auto-retry. */
+  autoRetryFailed: number;
   fragmentThreads: number;
 };
 

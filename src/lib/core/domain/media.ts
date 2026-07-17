@@ -50,4 +50,6 @@ export type MediaItem = {
   force?: boolean;
   /** Prioritás a párhuzamos ütemezéshez: nagyobb = előbb indul. Alapértelmezés 0. */
   priority?: number;
+  /** Eddigi (sikertelen) próbálkozások száma az auto-retry policy-hez. */
+  attempts?: number;
 };

@@ -27,6 +27,7 @@ function normalizeGlobal(raw: unknown): GlobalSettings {
     theme: oneOf(r.theme, THEMES, DEFAULT_GLOBAL.theme),
     concurrentDownloads: int(r.concurrentDownloads, DEFAULT_GLOBAL.concurrentDownloads, 1),
     maxPerLibraryDownloads: int(r.maxPerLibraryDownloads, DEFAULT_GLOBAL.maxPerLibraryDownloads, 0),
+    autoRetryFailed: int(r.autoRetryFailed, DEFAULT_GLOBAL.autoRetryFailed, 0),
     fragmentThreads: int(r.fragmentThreads, DEFAULT_GLOBAL.fragmentThreads, 1),
   };
 }

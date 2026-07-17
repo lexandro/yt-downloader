@@ -14,7 +14,7 @@ import { effectiveSettings } from "../core/config/effective";
 import { orderedLibraries } from "../core/library/library-ops";
 import { buildArguments } from "../core/ytdlp/buildArguments";
 import { parseProgressLine } from "../core/ytdlp/parseProgress";
-import { applyProgressEvent, enqueueAll, retryFailed } from "../core/queue/queue";
+import { applyProgressEvent, enqueueAll, retryFailed, failurePatch } from "../core/queue/queue";
 import { selectStartable, totalActive, activeCount } from "../core/queue/scheduler";
 import { formatDuration } from "../core/format/duration";
 import { toAppError } from "../core/errors/app-error";
@@ -265,6 +265,21 @@ class DownloadsStore {
     this.#fillSlots();
   }
 
+  /** Minden könyvtár sikertelen tételeinek újrapróbálása (globális művelet). */
+  retryAllFailed(): void {
+    for (const libId of Object.keys(this.byLib)) {
+      this.byLib[libId] = retryFailed(this.itemsFor(libId));
+    }
+    this.#stopping = false;
+    this.paused = false;
+    this.#fillSlots();
+  }
+
+  /** Van-e bárhol sikertelen tétel (a globális „újrapróbálás" engedélyezéséhez). */
+  get hasFailed(): boolean {
+    return Object.values(this.byLib).some((items) => items.some((i) => i.state === "failed"));
+  }
+
   /** Egy könyvtár frissítése (playlist újralekérés / URL-lista + metaadat). */
   async refreshLibrary(library: LibraryConfig): Promise<void> {
     await this.loadLibrary(library, true);
@@ -459,8 +474,13 @@ class DownloadsStore {
         log.add("app", "info", `Kész: ${item.title}`);
       } else {
         const err = item.error ?? "A letöltés hibával lépett ki (lásd a napló yt-dlp sorait).";
-        this.#update(libId, order, { state: "failed", error: err, force: undefined });
-        log.add("app", "error", `Hiba: ${item.title} — ${err}`);
+        const patch = failurePatch(item, config.config.global.autoRetryFailed, err);
+        this.#update(libId, order, { ...patch, force: undefined });
+        if (patch.state === "queued") {
+          log.add("app", "warn", `Sikertelen, újrapróbálás (${patch.attempts}.): ${item.title}`);
+        } else {
+          log.add("app", "error", `Hiba: ${item.title} — ${err}`);
+        }
       }
     }
     void this.#persistCache(libId);

@@ -47,11 +47,29 @@ export function setState(items: MediaItem[], order: number, patch: Partial<Media
   return items.map((it) => (it.order === order ? { ...it, ...patch } : it));
 }
 
-/** A sikertelen tételek visszatétele a sorba (újrapróbálás). */
+/** A sikertelen tételek visszatétele a sorba (manuális újrapróbálás — friss számláló). */
 export function retryFailed(items: MediaItem[]): MediaItem[] {
   return items.map((it) =>
-    it.state === "failed" ? { ...it, state: "queued", error: undefined, progress: undefined } : it,
+    it.state === "failed"
+      ? { ...it, state: "queued", error: undefined, progress: undefined, attempts: undefined }
+      : it,
   );
+}
+
+/**
+ * Egy sikertelen letöltés utáni patch: ha még a limiten belül van, VISSZA a sorba
+ * (auto-retry), különben véglegesen `failed`. Az `attempts` a próbálkozások száma.
+ */
+export function failurePatch(
+  item: MediaItem,
+  autoRetryLimit: number,
+  error: string,
+): Partial<MediaItem> {
+  const attempts = (item.attempts ?? 0) + 1;
+  if (attempts <= autoRetryLimit) {
+    return { state: "queued", attempts, error: undefined, progress: undefined };
+  }
+  return { state: "failed", attempts, error };
 }
 
 // Amit NEM állítunk sorba: aktív, kész, vagy igazolt-meglévő fájlú kihagyott tétel.
@@ -73,7 +91,7 @@ export function enqueueAll(items: MediaItem[]): MediaItem[] {
     if (KEEP.includes(it.state)) return it;
     // igazoltan meglévő fájlú kihagyott tétel: hagyjuk békén
     if (it.state === "skipped" && it.outputPath) return it;
-    return { ...it, state: "queued", error: undefined };
+    return { ...it, state: "queued", error: undefined, attempts: undefined };
   });
 }
 

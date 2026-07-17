@@ -105,7 +105,7 @@
           ? { label: hu.toolbar.resume, run: () => downloads.resumeQueue() }
           : { label: hu.toolbar.pause, run: () => downloads.pauseQueue(), disabled: !downloads.downloading },
         { label: hu.toolbar.stop, run: () => void downloads.cancelActive(), disabled: !downloads.downloading && !downloads.paused },
-        { label: "Sikertelenek újrapróbálása", disabled: true },
+        { label: "Sikertelenek újrapróbálása", run: () => downloads.retryAllFailed(), disabled: !downloads.hasFailed },
       ],
     },
     {

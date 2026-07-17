@@ -12,6 +12,7 @@ export const DEFAULT_GLOBAL: GlobalSettings = {
   theme: "system",
   concurrentDownloads: 1,
   maxPerLibraryDownloads: 0,
+  autoRetryFailed: 0,
   fragmentThreads: 4,
 };
 
