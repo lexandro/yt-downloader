@@ -101,7 +101,10 @@
       name: hu.menu.download,
       items: [
         { label: "Összes frissítése (áttekintés)…", run: () => (ui.globalRefreshOpen = true) },
-        { label: "Szüneteltetés", run: () => void downloads.cancelActive(), disabled: !downloads.downloading },
+        downloads.paused
+          ? { label: hu.toolbar.resume, run: () => downloads.resumeQueue() }
+          : { label: hu.toolbar.pause, run: () => downloads.pauseQueue(), disabled: !downloads.downloading },
+        { label: hu.toolbar.stop, run: () => void downloads.cancelActive(), disabled: !downloads.downloading && !downloads.paused },
         { label: "Sikertelenek újrapróbálása", disabled: true },
       ],
     },

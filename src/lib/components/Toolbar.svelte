@@ -12,6 +12,7 @@
   const downloadBlocked = $derived(!environment.canDownload);
   const blockTip = $derived(downloadBlocked ? hu.env.downloadBlocked : "");
   const isDownloading = $derived(downloads.downloading);
+  const isPaused = $derived(downloads.paused);
 
   const scopes: { value: Scope; label: string }[] = [
     { value: "current", label: hu.scope.current },
@@ -70,8 +71,17 @@
   <button class="btn" disabled={downloadBlocked || isDownloading} title={blockTip} onclick={startSelected}>
     <Icon name="download" />{hu.toolbar.startDownload}
   </button>
-  <button class="btn" disabled={!isDownloading} onclick={() => downloads.cancelActive()}>
-    <Icon name="pause" />{hu.toolbar.pause}
+  {#if isPaused}
+    <button class="btn" onclick={() => downloads.resumeQueue()}>
+      <Icon name="play" />{hu.toolbar.resume}
+    </button>
+  {:else}
+    <button class="btn" disabled={!isDownloading} onclick={() => downloads.pauseQueue()}>
+      <Icon name="pause" />{hu.toolbar.pause}
+    </button>
+  {/if}
+  <button class="btn" disabled={!isDownloading && !isPaused} onclick={() => downloads.cancelActive()}>
+    <Icon name="x" />{hu.toolbar.stop}
   </button>
   <div class="tbsep"></div>
   <button class="btn" disabled={!selected} onclick={() => selected && (ui.settingsLib = selected.id)}>

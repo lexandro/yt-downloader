@@ -23,6 +23,8 @@ export const hu = {
     findNew: "Új elemek keresése",
     startDownload: "Letöltés indítása",
     pause: "Szüneteltetés",
+    resume: "Folytatás",
+    stop: "Leállítás",
     open: "Megnyitás",
     settings: "Beállítások",
   },

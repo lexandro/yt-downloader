@@ -91,8 +91,12 @@ Nincs még nagy implementáció. → megállás felülvizsgálatra.
   1–8) és **könyvtárankénti korlát** (`maxPerLibraryDownloads`, 0 = nincs külön korlát) a globális
   beállításokban; a motor `#fillSlots`-a mindkettőt betartja. **Per-tétel prioritás:** „Letöltés
   előrevétele" a médiatétel-kontextusmenüben (`bumpToFront` → a könyvtár max prioritása fölé).
-- **8/3b. rész (UI + engine):** pause/resume (várólista szüneteltetése új indítás nélkül, a futók
-  befejeződnek) + drag&drop átrendezés; ütemezés és auto-retry policy külön al-részben.
+- **8/3b. rész — KÉSZ (UI + engine):** **pause/resume** — `paused` állapot; `pauseQueue` (a futók
+  befejeződnek, új nem indul), `resumeQueue` (feltölti a slotokat). A `#fillSlots` a `paused`-ot is
+  figyeli; az explicit indítás-belépők és a `cancelActive` (hard-stop) feloldják. Toolbar és Menubar:
+  Szüneteltetés ⇄ Folytatás toggle + külön Leállítás.
+- **8/3c. rész (UI + engine):** drag&drop átrendezés (a sorrend perzisztálása — URL-listánál a
+  `sources/<id>.txt`, az aktív tétel nem ugrik); ütemezés és auto-retry policy külön al-részben.
 
 ### 7. Advanced settings — folyamatban (3 részre bontva)
 - **7/1. rész — KÉSZ (core):** hálózat & megbízhatóság + biztonságos nyers-argumentumok.
