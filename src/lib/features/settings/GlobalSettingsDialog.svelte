@@ -12,6 +12,7 @@
   let theme = $state<Theme>(config.config.global.theme);
   let defaultTargetFolder = $state(config.config.global.defaultTargetFolder);
   let defaultProfileId = $state(config.config.global.defaultProfileId);
+  let concurrentDownloads = $state(config.config.global.concurrentDownloads);
 
   const THEMES: { v: Theme; l: string }[] = [
     { v: "light", l: "Világos" },
@@ -30,7 +31,14 @@
   }
 
   async function save(): Promise<void> {
-    await config.updateGlobal({ theme, defaultTargetFolder: defaultTargetFolder.trim(), defaultProfileId });
+    // A kiürített type=number input null/NaN lehet — clamp 1..8, hogy sose kerüljön rossz érték a TOML-be.
+    const concurrency = Math.max(1, Math.min(8, Math.trunc(Number(concurrentDownloads) || 1)));
+    await config.updateGlobal({
+      theme,
+      defaultTargetFolder: defaultTargetFolder.trim(),
+      defaultProfileId,
+      concurrentDownloads: concurrency,
+    });
     applyTheme(theme);
     ui.globalSettingsOpen = false;
   }
@@ -65,6 +73,12 @@
     <select class="input" bind:value={defaultProfileId}>
       {#each config.config.profiles as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
     </select>
+  </div>
+
+  <div class="set-sec">Letöltés</div>
+  <div class="setrow">
+    <div><div class="lbl">Párhuzamos letöltések</div><div class="hint">Egyszerre ennyi tétel tölthet. 1 = egymás után, sorban.</div></div>
+    <input class="input" type="number" min="1" max="8" bind:value={concurrentDownloads} style="max-width:120px" />
   </div>
 
   <div class="set-sec">Tárolás</div>
