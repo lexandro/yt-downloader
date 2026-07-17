@@ -142,6 +142,24 @@ hogy a release-folyamat már a teljes funkciókészletre épüljön.
   telepített verziók listája (aktiválás = rollback, törlés megerősítéssel); sikeres
   művelet után automatikus környezet-újraellenőrzés.
 
+### 11. Alkalmazásfrissítés — KÉSZ (a legvégén)
+- **Kulcs-infrastruktúra:** Tauri minisign kulcspár — a privát kulcs + jelszó a felhasználó
+  kulcstárában (`E:\Mega\keys\yt-downloader-updater\`), és GitLab CI-variable-ként is
+  (`TAURI_SIGNING_PRIVATE_KEY` file-típus, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` masked) —
+  jövőbeli CI-buildhez. A publikus kulcs a `tauri.conf.json`-ban.
+- **Terjesztés:** a forráskód PRIVÁT GitLab-on marad; a release-ek a publikus
+  `github.com/lexandro/yt-downloader` repóba mennek (felhasználói döntés — később a
+  forrás is odakerülhet). Endpoint: `releases/latest/download/latest.json`.
+- **App-oldal:** `tauri-plugin-updater` + `tauri-plugin-process` (restart);
+  induláskori ellenőrzés (`update.checkOnStartup`), kézi keresés a Súgó-menüből;
+  frissítés-banner (verzió + notes + letöltési progress). **Portable módban** nincs
+  csendes csere — a banner a letöltési oldalra visz (dokumentált viselkedés).
+- **Release-folyamat:** `scripts/release.ts` (bun) — aláírt `tauri build`
+  (`createUpdaterArtifacts`), `latest.json` összeállítás (signature + versioned URL),
+  `gh release create`. Lokálisan fut; CI-sítés előkészítve a GitLab-variable-ökkel.
+- **Csatornák:** egyetlen `stable` csatorna (a `update.channel` mező megvan, több
+  csatorna majd akkor, ha lesz rá igény — YAGNI).
+
 ### 12. Kényelmi funkciók — KÉSZ (4 részben, a 11. elé hozva)
 - **12/1 (tray + értesítések):** tálcaikon (Megnyitás / Globális frissítés / Kilépés,
   dupla katt = előhozás); bezárási viselkedés (felhasználói döntés): az X normál kilépés,

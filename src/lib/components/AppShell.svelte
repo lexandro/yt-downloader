@@ -30,6 +30,8 @@
   import { downloads } from "$lib/state/downloads.svelte";
   import { clipboard } from "$lib/state/clipboard.svelte";
   import { scheduler } from "$lib/state/scheduler.svelte";
+  import { update } from "$lib/state/update.svelte";
+  import { formatBytes } from "$lib/core/format/bytes";
   import { extractHttpUrls } from "$lib/core/urllist/detect";
 
   // A nem-könyvtár nézetek placeholderei (a tartalmuk a jelzett szakaszban készül).
@@ -98,6 +100,27 @@
   <Titlebar />
   <Menubar />
   <Toolbar />
+  {#if update.available && !update.dismissed}
+    <div class="updatebar">
+      <Icon name="sparkles" size={16} />
+      <span class="cliptext">
+        Új verzió érhető el: <b>{update.available.version}</b>{update.available.notes ? ` — ${update.available.notes}` : ""}
+      </span>
+      {#if update.installing}
+        <span class="upprog">
+          <Icon name="loader" size={14} spin />
+          {update.progress?.total
+            ? `${formatBytes(update.progress.downloaded)} / ${formatBytes(update.progress.total)}`
+            : "Letöltés…"}
+        </span>
+      {:else}
+        <button class="btn prim sm" onclick={() => void update.install()}>
+          <Icon name="download" />{update.portable ? "Letöltési oldal" : "Telepítés és újraindítás"}
+        </button>
+        <button class="btn outline sm" onclick={() => update.dismiss()}>Később</button>
+      {/if}
+    </div>
+  {/if}
   {#if clipboard.suggestion && urlTarget}
     <div class="cliphint">
       <Icon name="link-2" size={16} />
@@ -192,6 +215,24 @@
     background: color-mix(in srgb, var(--color-dl) 12%, transparent);
     color: var(--color-dl-text);
     border-bottom: 1px solid var(--color-divider);
+  }
+  .updatebar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px;
+    font-size: 13px;
+    background: color-mix(in srgb, var(--color-post, #8e6cc0) 12%, transparent);
+    border-bottom: 1px solid var(--color-divider);
+  }
+  .upprog {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--color-neutral-700);
+    font-variant-numeric: tabular-nums;
   }
   .cliphint {
     flex: none;

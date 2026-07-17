@@ -43,4 +43,9 @@ A részletes terv: **`doc/implementation-plan.md`** — itt csak a magas szintű
 - [x] 12. Kényelmi funkciók — **kész** (system tray + Windows-értesítések, vágólap-figyelés,
       URL drag&drop, profil import/export, duplikátum-kereső, időzített frissítés +
       Windows Feladatütemező integráció)
-- [ ] 11. Alkalmazásfrissítés *(a legvégén — az utolsó hátralévő szakasz)*
+- [x] 11. Alkalmazásfrissítés — **kész** (aláírt Tauri updater, publikus GitHub
+      release-repo [forrás privát GitLab-on], induláskori + kézi ellenőrzés,
+      frissítés-banner progress-szel, portable = letöltési oldal, `scripts/release.ts`)
+
+**🎉 A roadmap mind a 12 szakasza elkészült.** Első release: v0.9.0
+(github.com/lexandro/yt-downloader).

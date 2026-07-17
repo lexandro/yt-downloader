@@ -10,6 +10,7 @@
   import { applyTheme } from "$lib/theme";
   import { hideWindow, launchArgs, notify, onCloseRequested, onScheduledRefresh, onTrayRefresh } from "$lib/ipc";
   import { runScheduledRefresh } from "$lib/state/scheduler.svelte";
+  import { update } from "$lib/state/update.svelte";
 
   // Egyszeri jelzés menetenként, hogy az app a tálcán fut tovább.
   let trayHintShown = false;
@@ -53,6 +54,8 @@
       // Ütemezett indításnál (Task Scheduler --scheduled-refresh) automatikus frissítés.
       const args = await launchArgs().catch(() => [] as string[]);
       if (args.includes("--scheduled-refresh")) void runScheduledRefresh("Task Scheduler");
+      // App-frissítés keresése induláskor (beállítható; hálózati hiba csendes).
+      if (config.config.update.checkOnStartup) void update.check();
     })();
 
     return () => {

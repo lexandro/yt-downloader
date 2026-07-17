@@ -5,6 +5,7 @@
   import { libraries } from "$lib/state/libraries.svelte";
   import { downloads } from "$lib/state/downloads.svelte";
   import { storage } from "$lib/state/storage.svelte";
+  import { update } from "$lib/state/update.svelte";
   import { applyTheme } from "$lib/theme";
   import {
     pickSavePath,
@@ -128,7 +129,10 @@
     },
     {
       name: hu.menu.help,
-      items: [{ label: "Névjegy", run: () => void messageDialog(hu.appName, "Névjegy") }],
+      items: [
+        { label: "Frissítés keresése…", run: () => void update.check(true) },
+        { label: "Névjegy", run: () => void messageDialog(hu.appName, "Névjegy") },
+      ],
     },
   ]);
 

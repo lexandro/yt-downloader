@@ -53,6 +53,10 @@ pub fn run() {
     // egy példány fusson: második indításnál a meglévő ablak kap fókuszt
     #[cfg(desktop)]
     {
+        // Aláírt automatikus frissítés (11. szakasz) + újraindítás a telepítés után.
+        builder = builder
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_process::init());
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             use tauri::{Emitter, Manager};
             // Ütemezett indítás futó app mellett: nem fókuszálunk, csak frissítünk.

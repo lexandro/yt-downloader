@@ -14,6 +14,8 @@ import {
   sendNotification,
 } from "@tauri-apps/plugin-notification";
 import { readText } from "@tauri-apps/plugin-clipboard-manager";
+import { check as checkUpdate, type Update } from "@tauri-apps/plugin-updater";
+import { relaunch } from "@tauri-apps/plugin-process";
 import type { StorageInfo } from "./core/domain/storage";
 import type { EnvironmentReport } from "./core/environment/types";
 import type { ToolchainSettings } from "./core/domain/settings";
@@ -229,6 +231,41 @@ export function managedRemove(kind: string, version: string): Promise<void> {
 /** Feliratkozás a managed-telepítés progress-eseményeire. A visszatérő fv. leiratkozik. */
 export function onManagedProgress(cb: (e: ManagedProgress) => void): Promise<() => void> {
   return listen<ManagedProgress>("managed-progress", (e) => cb(e.payload));
+}
+
+// — Alkalmazásfrissítés (aláírt Tauri updater) —
+
+export type UpdateInfo = { version: string; notes: string };
+
+export type UpdateProgress = { downloaded: number; total: number | null };
+
+// A letöltésre kész frissítés natív fogantyúja — csak ezen a határon él.
+let pendingUpdate: Update | null = null;
+
+/** Frissítés keresése az aláírt endpointon; null, ha nincs újabb verzió. */
+export async function checkForUpdate(): Promise<UpdateInfo | null> {
+  const update = await checkUpdate();
+  pendingUpdate = update;
+  if (!update) return null;
+  return { version: update.version, notes: update.body ?? "" };
+}
+
+/** A megtalált frissítés letöltése + telepítése, majd az app újraindítása. */
+export async function installPendingUpdate(
+  onProgress: (p: UpdateProgress) => void,
+): Promise<void> {
+  if (!pendingUpdate) throw new Error("Nincs letöltésre kész frissítés.");
+  let downloaded = 0;
+  let total: number | null = null;
+  await pendingUpdate.downloadAndInstall((event) => {
+    if (event.event === "Started") {
+      total = event.data.contentLength ?? null;
+    } else if (event.event === "Progress") {
+      downloaded += event.data.chunkLength;
+      onProgress({ downloaded, total });
+    }
+  });
+  await relaunch();
 }
 
 // — Ütemezett frissítés (Windows Task Scheduler) —
